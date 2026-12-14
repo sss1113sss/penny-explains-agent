@@ -22,7 +22,7 @@ CATEGORIES = [
     "how a giant, famous company really makes its money (secretly boring or surprising business model)",
     "a famous financial crash, bubble or collapse from history",
     "an everyday money mystery that confuses adults (why something costs what it costs, hidden fees, how a system works)",
-    "a current money news story from the last few weeks that millions of Americans are talking about",
+    "a famous con artist or Ponzi scheme and how it fooled smart people",
 ]
 
 BANNED = """Write like a sharp human YouTuber, not like an AI. Never use these patterns:
@@ -48,12 +48,17 @@ def _models(client):
         for m in client.models.list():
             n = (m.name or "").replace("models/", "")
             low = n.lower()
-            if "flash" in low and not any(x in low for x in ("image", "tts", "audio", "live", "embedding", "lite")):
+            if "flash" in low and not any(x in low for x in ("image", "tts", "audio", "live", "embedding", "omni")):
                 names.append(n)
     except Exception as e:
         print("Список моделей недоступен:", repr(e)[:150])
-    names.sort(key=lambda n: ("preview" in n or "exp" in n, -len(n)))
-    return [wanted] + [n for n in names if n != wanted][:3]
+    names.sort(key=lambda n: ("preview" in n or "exp" in n, "lite" in n, -len(n)))
+    base = [wanted, "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-flash-lite-latest"]
+    out = []
+    for n in base + names:
+        if n not in out:
+            out.append(n)
+    return out[:5]
 
 
 def _gen(prompt, as_json=False, search=False, temperature=0.8):
@@ -86,6 +91,12 @@ def _gen(prompt, as_json=False, search=False, temperature=0.8):
             except Exception as e:
                 last = e
                 print("Gemini", model, "повтор:", repr(e)[:160])
+                msg = repr(e)
+                if "404" in msg or "NOT_FOUND" in msg:
+                    break                     # model not available: try the next one
+                if "429" in msg:
+                    import time
+                    time.sleep(8)
     raise RuntimeError(f"Gemini недоступен: {last}")
 
 
@@ -99,43 +110,92 @@ These titles already got huge views on small channels:
 {winners}
 
 Pick ONE new topic for the next video in this category: {category}.
-Use Google Search to make sure the story is real and well documented, and prefer topics people are searching for now.
+The story must be real, finished and well documented, with its own English Wikipedia article.
 It must be a story with a clear villain, mistake or surprising twist, big numbers, and a simple lesson.
 Avoid anything already covered: {history}.
 Avoid topics where the facts are still only rumors. No medical or political-party topics.
 
-Reply with JSON only: {{"topic": "...", "title": "... Explained Like You're 5", "angle": "one sentence: the hook / surprise"}}"""
+Reply with JSON only: {{"topic": "...", "title": "... Explained Like You're 5", "angle": "one sentence: the hook / surprise",
+"wikipedia": ["exact English Wikipedia article title", "optional second related article title"]}}"""
 
 
 def pick_topic(history, category=None):
     cat = category or random.choice(CATEGORIES)
-    data, _ = _gen(TOPIC_PROMPT.format(winners=WINNERS, category=cat, history="; ".join(history[-60:]) or "none"),
-                   as_json=False, search=True, temperature=1.0)
-    m = re.search(r"\{.*\}", data, re.S)
-    t = json.loads(m.group(0))
+    t, _ = _gen(TOPIC_PROMPT.format(winners=WINNERS, category=cat, history="; ".join(history[-60:]) or "none"),
+                as_json=True, temperature=1.0)
+    if isinstance(t, list):
+        t = t[0]
     print("Тема:", t)
     return t
 
 
 # ------------------------------------------------------------------ 2. research
 
-RESEARCH_PROMPT = """Research this topic with Google Search and write a FACT SHEET for a scriptwriter: {topic}
+RESEARCH_PROMPT = """Below are Wikipedia articles about this topic: {topic}
 Angle: {angle}
 
-Include, as short bullet points:
-- the key people and companies, with what they did, when, and the money involved (exact numbers with dates)
+Using ONLY these articles, write a FACT SHEET for a scriptwriter, as short bullet points:
+- the key people and companies, what they did, when, and the money involved (exact numbers with dates)
 - the timeline of events (years and months)
 - legal status for every accusation: convicted / pleaded guilty / settled / charged / alleged / denied (be precise)
 - 3-5 surprising details that make good "wait, what?" moments
 - a simple everyday analogy that explains the core idea to a 5-year-old
-- what happened in the end and where things stand now
-Only include facts you found in sources. If sources disagree, say so."""
+- what happened in the end and where things stand now (as of the article)
+Never add facts that are not in the articles.
+
+ARTICLES:
+{articles}"""
+
+WIKI = "https://en.wikipedia.org/w/api.php"
+UA = {"User-Agent": "PennyExplainsBot/1.0 (https://github.com/sss1113sss; educational YouTube channel)"}
+
+
+def _wiki_get(params):
+    import urllib.parse
+    import urllib.request
+    q = urllib.parse.urlencode({**params, "format": "json", "formatversion": 2})
+    req = urllib.request.Request(WIKI + "?" + q, headers=UA)
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def wiki_articles(names, query, max_chars=45000):
+    """Finds Wikipedia articles (by exact title, else by search) and returns [(title, url, text)]."""
+    titles = []
+    for name in [n for n in (names or []) if n] + [query]:
+        try:
+            res = _wiki_get({"action": "query", "list": "search", "srsearch": name, "srlimit": 1})
+            hits = res.get("query", {}).get("search", [])
+            if hits and hits[0]["title"] not in titles:
+                titles.append(hits[0]["title"])
+        except Exception as e:
+            print("Википедия: поиск не удался:", repr(e)[:120])
+        if len(titles) >= 2:
+            break
+    out, budget = [], max_chars
+    for t in titles:
+        try:
+            res = _wiki_get({"action": "query", "prop": "extracts", "explaintext": 1, "titles": t, "redirects": 1})
+            page = res["query"]["pages"][0]
+            text = re.sub(r"\n==+ (See also|References|External links|Further reading|Notes)[\s\S]*", "", page.get("extract", ""))
+            text = text[:budget]
+            budget -= len(text)
+            if text:
+                out.append((page["title"], "https://en.wikipedia.org/wiki/" + page["title"].replace(" ", "_"), text))
+        except Exception as e:
+            print("Википедия: статья не загрузилась:", t, repr(e)[:120])
+    return out
 
 
 def research(topic):
-    text, urls = _gen(RESEARCH_PROMPT.format(topic=topic["topic"], angle=topic.get("angle", "")), search=True,
-                      temperature=0.3)
-    print(f"Исследование: {len(text)} символов, источников {len(urls)}")
+    arts = wiki_articles(topic.get("wikipedia"), topic["topic"])
+    if not arts:
+        raise RuntimeError("Не нашёл статью в Википедии по теме — тема пропущена")
+    joined = "\n\n".join(f"=== {t} ===\n{txt}" for t, _, txt in arts)
+    text, _ = _gen(RESEARCH_PROMPT.format(topic=topic["topic"], angle=topic.get("angle", ""), articles=joined),
+                   temperature=0.3)
+    urls = [(f"Wikipedia: {t}", u) for t, u, _ in arts]
+    print(f"Исследование: {len(text)} символов, статьи: {[t for t, _, _ in arts]}")
     return text, urls
 
 

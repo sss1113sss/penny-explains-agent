@@ -91,14 +91,13 @@ def build_video(script, name, vertical, fake_voice, rate):
 
 
 def sources_block(urls, facts):
-    names = []
+    lines = []
     for title, uri in urls:
-        n = (title or urlparse(uri).netloc).replace("www.", "").strip()
-        if n and n not in names and "vertexaisearch" not in n:
-            names.append(n)
-    if not names:
-        return ""
-    return "Sources: " + ", ".join(names[:10])
+        if uri and "vertexaisearch" not in uri:
+            lines.append(f"- {title}: {uri}")
+        elif title:
+            lines.append(f"- {title}")
+    return ("Sources:\n" + "\n".join(lines[:10])) if lines else ""
 
 
 def description(script, src, extra=""):
@@ -144,8 +143,16 @@ def main():
         facts, urls, topic = "", [], {"topic": SAMPLE["topic"], "title": SAMPLE["title"]}
     else:
         cats = sc_mod.CATEGORIES
-        topic = sc_mod.pick_topic(st["history"], cats[st.get("count", 0) % len(cats)])
-        facts, urls = sc_mod.research(topic)
+        topic, facts, urls = None, None, None
+        for attempt in range(3):          # if a topic has no Wikipedia article, pick another
+            try:
+                topic = sc_mod.pick_topic(st["history"], cats[(st.get("count", 0) + attempt) % len(cats)])
+                facts, urls = sc_mod.research(topic)
+                break
+            except RuntimeError as e:
+                print("Тема не подошла:", e)
+        if not facts:
+            raise RuntimeError("Не удалось подобрать тему с источниками")
         long_s = sc_mod.write_long(topic, facts, a.minutes)
         long_s = sc_mod.fact_check(long_s, facts)
         short_s = None if a.no_short else sc_mod.write_short(topic, facts, full_video=True)
