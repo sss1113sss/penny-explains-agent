@@ -113,6 +113,37 @@ def description(script, src, extra=""):
     return "\n\n".join(p for p in parts if p)
 
 
+def find_topic(st, offset=0):
+    cats = sc_mod.CATEGORIES
+    for attempt in range(3):          # if a topic has no Wikipedia article, pick another
+        try:
+            topic = sc_mod.pick_topic(st["history"], cats[(st.get("count", 0) + offset + attempt) % len(cats)])
+            facts, urls = sc_mod.research(topic)
+            return topic, facts, urls
+        except RuntimeError as e:
+            print("Тема не подошла:", e)
+    raise RuntimeError("Не удалось подобрать тему с источниками")
+
+
+def daily_short(st, today, a):
+    """A standalone Short on its own new topic (days without a long video)."""
+    topic, facts, urls = find_topic(st, offset=3)
+    short_s = sc_mod.write_short(topic, facts, full_video=False)
+    short_s = sc_mod.fact_check(short_s, facts)
+    with open(os.path.join(OUT, "script.json"), "w", encoding="utf-8") as f:
+        json.dump({"topic": topic, "facts": facts, "short": short_s}, f, ensure_ascii=False, indent=1)
+    smp4, stotal = build_video(short_s, "short", True, a.fake_voice, rate=os.environ.get("TTS_RATE_SHORT", "+10%"))
+    if a.dry_run:
+        return
+    from upload import upload
+    sid = upload(smp4, short_s["title"], description(short_s, sources_block(urls, facts)), short_s.get("tags", []))
+    print("Опубликован Short: https://youtube.com/shorts/" + sid)
+    st["videos"].append({"id": sid, "title": short_s["title"], "date": today.isoformat(), "type": "short"})
+    st["history"].append(topic.get("topic") or short_s["title"])
+    st["last_short"] = today.isoformat()
+    save_state(st)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", action="store_true", help="built-in test script, no Gemini")
@@ -128,11 +159,16 @@ def main():
     st = load_state()
     today = dt.date.today()
     every = int(os.environ.get("LONG_EVERY_DAYS", "2"))
+    long_due = True
     if not (a.force or a.sample or a.dry_run) and st.get("last_long"):
         days = (today - dt.date.fromisoformat(st["last_long"])).days
-        if days < every:
-            print(f"Длинное видео было {days} дн. назад, следующее через {every - days} дн. Выходим.")
+        long_due = days >= every
+    if not long_due:
+        if st.get("last_short") == today.isoformat():
+            print("Сегодня Short уже вышел. Выходим.")
             return
+        print("Длинное видео не сегодня: делаю отдельный Short на новую тему.")
+        return daily_short(st, today, a)
 
     # ---------- script
     if a.sample:
@@ -190,12 +226,14 @@ def main():
             print(f"Внимание: Short длиннее 59 с ({stotal:.0f} с)")
         if not a.dry_run:
             from upload import upload
-            when = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=int(os.environ.get("SHORT_DELAY_HOURS", "24"))))
+            when = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=int(os.environ.get("SHORT_DELAY_HOURS", "0"))))
             extra = f"Full story: https://youtu.be/{long_id}" if long_id else ""
+            delay = int(os.environ.get("SHORT_DELAY_HOURS", "0"))
             sid = upload(smp4, short_s["title"], description(short_s, src, extra), short_s.get("tags", []),
-                         publish_at=when.strftime("%Y-%m-%dT%H:%M:%SZ"))
+                         publish_at=when.strftime("%Y-%m-%dT%H:%M:%SZ") if delay > 0 else None)
             print("Short загружен, выйдет", when.strftime("%Y-%m-%d %H:%M UTC"), ": https://youtu.be/" + sid)
             st["videos"].append({"id": sid, "title": short_s["title"], "date": today.isoformat(), "type": "short"})
+            st["last_short"] = today.isoformat()
             save_state(st)
 
 
