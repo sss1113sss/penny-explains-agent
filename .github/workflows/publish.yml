@@ -6,6 +6,11 @@ on:
     # The agent itself decides: a long video every LONG_EVERY_DAYS days (default 2),
     # plus a Short teaser that goes public 24 hours later. On other days it just exits.
     - cron: "13 22 * * *"
+    # backup runs (GitHub sometimes skips or delays scheduled runs);
+    # the agent exits by itself if a video already went out in the last 18 hours
+    - cron: "43 23 * * *"
+    - cron: "17 1 * * *"
+    - cron: "47 3 * * *"
   workflow_dispatch:
     inputs:
       force:
