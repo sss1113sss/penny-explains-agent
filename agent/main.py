@@ -159,6 +159,15 @@ def main():
     st = load_state()
     today = dt.date.today()
     every = int(os.environ.get("LONG_EVERY_DAYS", "2"))
+    now = dt.datetime.now(dt.timezone.utc)
+    if not (a.force or a.sample or a.dry_run) and st.get("last_run_at"):
+        hours = (now - dt.datetime.fromisoformat(st["last_run_at"])).total_seconds() / 3600
+        if hours < 18:
+            print(f"Последняя публикация была {hours:.1f} ч назад (это запасной запуск). Выходим.")
+            return
+    if not (a.dry_run or a.sample):
+        st["last_run_at"] = now.isoformat()   # saved together with the first upload
+
     long_due = True
     if not (a.force or a.sample or a.dry_run) and st.get("last_long"):
         days = (today - dt.date.fromisoformat(st["last_long"])).days
