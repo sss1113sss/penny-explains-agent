@@ -13,7 +13,7 @@ import numpy as np
 SR = 44100
 ENGINE = os.environ.get("TTS_ENGINE", "kokoro")          # kokoro (human-like, free, local) | edge
 KOKORO_VOICE = os.environ.get("KOKORO_VOICE", "am_michael")
-KOKORO_SPEED = float(os.environ.get("KOKORO_SPEED", "1.05"))
+KOKORO_SPEED = float(os.environ.get("KOKORO_SPEED", "1.12"))
 VOICE = os.environ.get("TTS_VOICE", "en-US-AndrewMultilingualNeural")   # edge-tts fallback
 GAP = 0.32          # pause between scenes, seconds
 

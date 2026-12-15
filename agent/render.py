@@ -268,7 +268,7 @@ def draw_person(ctx, L, sc, t, boil):
     if L.v:
         px, py, size = L.cx - 150, L.cy + 200, 250
     else:
-        px, py, size = L.cx - 330, L.cy + 40, 290
+        px, py, size = L.cx - 330, L.cy + 85, 255
     _scaled(ctx, px, py + size, s, lambda: d.person(
         ctx, px, py, size, t=t, emotion=pr.get("emotion", "neutral"), pose=pr.get("pose", "idle"),
         hat=pr.get("hat"), color=color, hair=pr.get("hair"), glasses=bool(pr.get("glasses")), seed=21, boil=boil))
@@ -508,21 +508,45 @@ def draw_penny_corner(ctx, L, sc, t, boil):
 
 # ------------------------------------------------------------------ frame + video
 
+BG = [(1.0, 0.86, 0.35), (0.62, 0.82, 1.0), (0.62, 0.9, 0.7), (1.0, 0.72, 0.78), (0.8, 0.72, 1.0), (1.0, 0.78, 0.55)]
+
+
+def draw_background(ctx, L, sc, boil):
+    """Every scene gets its own colour wash and a big soft blob, so cuts are obvious and the frame never looks empty."""
+    i = sc.get("_i", 0)
+    col = BG[i % len(BG)]
+    ctx.set_source_rgba(*col, 0.42)
+    ctx.paint()
+    p = d.Pen(ctx, L.cx, L.cy, min(L.W, L.H) * 0.42, 500 + i, boil // 2)
+    p.wob = 3
+    p.circle(0, 0, 1.0, fill=tuple(min(1, c * 1.08 + 0.08) for c in col), stroke=False, seg=28)
+    # a few doodle sparkles in the corners
+    for k, (x, y) in enumerate(((0.08, 0.16), (0.92, 0.2), (0.9, 0.78), (0.1, 0.7))):
+        q = d.Pen(ctx, L.W * x, L.H * y, 18, 600 + i * 7 + k, boil)
+        q.line([(-1, 0), (1, 0)], lw=4, color=d.WHITE)
+        q.line([(0, -1), (0, 1)], lw=4, color=d.WHITE)
+
+
 def draw_frame(ctx, L, sc, t, chunks, ci, boil):
     ctx.set_source_surface(d.paper(L.W, L.H))
     ctx.paint()
+    draw_background(ctx, L, sc, boil)
     local = t - sc["start"]
-    # slide-in at the start of a scene + very slow push-in
-    slide = (1 - ease_in_out(local / 0.25)) * (L.W * 0.08) if local < 0.25 else 0
-    zoom = 1.0 + 0.04 * clamp(local / max(sc["dur"], 0.1))
+    # quick slide-in at the start of a scene, then a noticeable push-in (or pull-out on odd scenes)
+    slide = (1 - ease_in_out(local / 0.22)) * (L.W * 0.1) if local < 0.22 else 0
+    k = clamp(local / max(sc["dur"], 0.1))
+    zoom = 1.0 + 0.09 * k if sc.get("_i", 0) % 2 == 0 else 1.09 - 0.09 * k
+    shake = 0
+    if sc.get("type") == "big_number" and 0.15 < local < 0.45:
+        shake = math.sin(local * 90) * 8
     ctx.save()
-    ctx.translate(L.W / 2 + slide, L.H / 2)
+    ctx.translate(L.W / 2 + slide + shake, L.H / 2)
     ctx.scale(zoom, zoom)
     ctx.translate(-L.W / 2, -L.H / 2)
-    if L.v:
-        ctx.translate(L.cx, L.cy)
-        ctx.scale(1.25, 1.25)
-        ctx.translate(-L.cx, -L.cy)
+    s = 1.25 if L.v else 1.18          # fill the frame: bigger drawings
+    ctx.translate(L.cx, L.cy)
+    ctx.scale(s, s)
+    ctx.translate(-L.cx, -L.cy)
     DRAWERS.get(sc.get("type"), draw_narrator)(ctx, L, sc, t, boil)
     ctx.restore()
     draw_caption(ctx, L, sc, t, boil)
@@ -533,6 +557,8 @@ def draw_frame(ctx, L, sc, t, chunks, ci, boil):
 def render_video(scenes, audio_path, out_path, vertical=False, fps=FPS, watermark=None):
     """scenes: list with start, dur, type... and words [(text, start, end)] in absolute time."""
     L = Layout(vertical)
+    for i, sc in enumerate(scenes):
+        sc["_i"] = i
     total = scenes[-1]["start"] + scenes[-1]["dur"]
     words = [w for sc in scenes for w in (sc.get("words") or [])]
     chunks = build_chunks(words, 5 if vertical else 7) or [(0, 0, [("", 0, 0)])]
@@ -567,6 +593,8 @@ def render_video(scenes, audio_path, out_path, vertical=False, fps=FPS, watermar
 def still(scenes, t, path, vertical=False):
     """One frame as PNG (for checks)."""
     L = Layout(vertical)
+    for i, sc in enumerate(scenes):
+        sc["_i"] = i
     words = [w for sc in scenes for w in (sc.get("words") or [])]
     chunks = build_chunks(words, 5 if vertical else 7) or [(0, 0, [("", 0, 0)])]
     si = 0

@@ -201,7 +201,7 @@ def research(topic):
 
 # ------------------------------------------------------------------ 3. script
 
-SCENE_DOC = """Each scene = one or two spoken sentences (6-30 words) + one visual. Visual "type" is one of:
+SCENE_DOC = """Each scene = ONE short spoken sentence (5-18 words, never more) + one visual. Short scenes = fast cuts = people keep watching. Visual "type" is one of:
 - "narrator": Penny the coin mascot talks to camera. Fields: penny {{emotion, pose}}, optional icon, optional icon_cue (a word from the narration when the icon pops in)
 - "person": a stick figure. Fields: person {{name, hat (top_hat|cap|crown|helmet|none), color (black|blue|red|green|purple|yellow|gray), emotion, pose, hair (short|long|none), glasses (true/false)}}, optional icon, optional bubble (max 10 words, what they say or think)
 - "icons": 1-3 icons in a row. Fields: icons [names], labels [max 4 words each, ideally words from the narration], flow (true = arrows between them, for "this leads to that")
@@ -223,7 +223,9 @@ FACT SHEET (use ONLY these facts; never invent numbers, quotes, dates or crimes)
 {facts}
 
 Story structure that keeps people watching:
-1. Hook (first 2-3 scenes, under 20 seconds): the most shocking fact or number first, then a question the video promises to answer. No "Hi" or "welcome", no channel intro.
+1. Hook (first 4 scenes, under 15 seconds, each under 12 words): scene 1 = the shocking end result with a big number ("He made 150 million dollars. Then it was gone."),
+   scene 2-3 = the most surprising detail ("He bought a dinosaur skull. And a pyramid tomb."), scene 4 = the question the video answers.
+   Never start with "Imagine", "Meet", "Hi", "Welcome", "Today" or a definition. Show a big_number, person or versus in the hook, not narrator.
 2. Simple setup with a kid-level analogy (lemonade stand, pizza slices, piggy bank, playground) that we come back to later.
 3. The story in order, with a small surprise or "wait, what?" every 30-40 seconds, and short open loops ("but that was not the worst part").
 4. The fall / twist / where it stands now.
@@ -233,7 +235,8 @@ Legal care: for any accusation use the exact legal status from the fact sheet (c
 
 {scene_doc}
 
-Change the visual type often (never the same type 3 times in a row). Use person scenes for the main characters (keep each character's look the same every time).
+Change the visual type often (never the same type 2 times in a row) and put a caption on every 3rd scene.
+Spell every name exactly as in the fact sheet. Timeline points must have different years and different labels. Use person scenes for the main characters (keep each character's look the same every time).
 Also write:
 - "title": the YouTube title, under 70 characters, format like the winners (keep "Explained Like You're 5" when it fits)
 - "thumb_text": 2-4 BIG words for the thumbnail that create curiosity (not the title)
@@ -264,7 +267,7 @@ Return JSON only: {{"title": ..., "description": ..., "tags": [...], "scenes": [
 
 def write_long(topic, facts, minutes=10):
     words = int(minutes * 150)
-    prompt = LONG_PROMPT.format(title=topic["title"], words=words, minutes=minutes, scenes=int(words / 22),
+    prompt = LONG_PROMPT.format(title=topic["title"], words=words, minutes=minutes, scenes=int(words / 13),
                                 facts=facts, banned=BANNED, scene_doc=SCENE_DOC.format(icons=", ".join(ICONS)))
     data, _ = _gen(prompt, as_json=True, temperature=0.85)
     return validate(data, min_scenes=25)
@@ -370,8 +373,16 @@ def validate(data, min_scenes=5):
             sc["type"] = "narrator"
         if sc["type"] == "big_number" and not re.search(r"\d", str(sc.get("number", ""))):
             sc["type"] = "narrator"
-        if sc["type"] == "timeline" and not sc.get("points"):
-            sc["type"] = "narrator"
+        if sc["type"] == "timeline":
+            pts, seen = [], set()
+            for p in sc.get("points") or []:
+                key = (str(p.get("year")), str(p.get("label")).lower())
+                if isinstance(p, dict) and str(p.get("year")) not in {k[0] for k in seen}:
+                    seen.add(key)
+                    pts.append(p)
+            sc["points"] = pts
+            if len(pts) < 2:
+                sc["type"] = "narrator"
         if sc["type"] == "list" and not sc.get("items"):
             sc["type"] = "narrator"
         if sc["type"] == "headline" and not sc.get("headline"):
