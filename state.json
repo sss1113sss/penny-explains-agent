@@ -1,6 +1,7 @@
 {
  "history": [
-  "Nicolas Cage"
+  "Nicolas Cage",
+  "The Eyeglasses Monopoly (Luxottica)"
  ],
  "videos": [
   {
@@ -15,8 +16,16 @@
    "title": "How Nicolas Cage Blew $150 Million",
    "date": "2026-12-14",
    "type": "short"
+  },
+  {
+   "id": "YFN-uRha_5w",
+   "title": "Why Eyeglasses Cost $500",
+   "date": "2026-12-15",
+   "type": "short"
   }
  ],
  "last_long": "2026-12-14",
- "count": 1
+ "count": 1,
+ "last_run_at": "2026-12-15T02:27:12.544945+00:00",
+ "last_short": "2026-12-15"
 }
