@@ -2,15 +2,13 @@ name: Penny Explains video
 
 on:
   schedule:
-    # every day at 22:13 UTC (03:13 Tashkent, 5:13 PM New York).
-    # The agent itself decides: a long video every LONG_EVERY_DAYS days (default 2),
-    # plus a Short teaser that goes public 24 hours later. On other days it just exits.
-    - cron: "13 22 * * *"
-    # backup runs (GitHub sometimes skips or delays scheduled runs);
-    # the agent exits by itself if a video already went out in the last 18 hours
-    - cron: "43 23 * * *"
-    - cron: "17 1 * * *"
-    - cron: "47 3 * * *"
+    # Videos are made in the US morning and scheduled on YouTube for the US peak:
+    # long video 2 PM New York, Short 4 PM, teaser Short 5 PM (times set in agent/main.py).
+    # 13:13 UTC = 8:13 AM New York (winter) = 18:13 Tashkent. Two backup runs in case GitHub skips one;
+    # the agent exits by itself if it already uploaded within the last 12 hours.
+    - cron: "13 13 * * *"
+    - cron: "43 14 * * *"
+    - cron: "17 16 * * *"
   workflow_dispatch:
     inputs:
       force:
