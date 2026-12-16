@@ -92,8 +92,8 @@ def _gen(prompt, as_json=False, search=False, temperature=0.8):
                 last = e
                 print("Gemini", model, "повтор:", repr(e)[:160])
                 msg = repr(e)
-                if "404" in msg or "NOT_FOUND" in msg:
-                    break                     # model not available: try the next one
+                if any(x in msg for x in ("404", "NOT_FOUND", "503", "UNAVAILABLE")):
+                    break                     # model missing or overloaded: try the next one at once
                 if "429" in msg:
                     import time
                     time.sleep(8)

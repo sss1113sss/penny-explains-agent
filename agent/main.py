@@ -113,15 +113,60 @@ def description(script, src, extra=""):
     return "\n\n".join(p for p in parts if p)
 
 
-def peak_time(hour_et):
-    """Next publish slot at hour_et New York time (US audience peak). None = publish right away."""
+NY = "America/New_York"
+
+
+def _ny():
     from zoneinfo import ZoneInfo
-    ny = ZoneInfo("America/New_York")
-    now = dt.datetime.now(ny)
-    slot = now.replace(hour=hour_et, minute=0, second=0, microsecond=0)
-    if slot - now < dt.timedelta(minutes=20):
-        return None                       # too late for today's slot: publish now
-    return slot.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return ZoneInfo(NY)
+
+
+def next_slot(hour_et, after):
+    """First moment at hour_et:00 New York time that is not earlier than `after`."""
+    a = after.astimezone(_ny())
+    slot = a.replace(hour=hour_et, minute=0, second=0, microsecond=0)
+    if slot < a:
+        slot += dt.timedelta(days=1)
+    return slot
+
+
+def iso(t):
+    return t.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _slot_from_state(st, key, date_key, hour_et):
+    if st.get(key):
+        return dt.datetime.fromisoformat(st[key].replace("Z", "+00:00"))
+    if st.get(date_key):                  # older state files only kept the date
+        d = dt.date.fromisoformat(st[date_key])
+        return dt.datetime(d.year, d.month, d.day, hour_et, tzinfo=_ny())
+    return None
+
+
+def plan(st, now, force=False):
+    """Which video this run should make. Each video fills the next free US peak slot,
+    so late or extra runs never publish twice a day or at the wrong hour."""
+    soon = now + dt.timedelta(minutes=40)
+    horizon = now + dt.timedelta(hours=30)
+    last_long = _slot_from_state(st, "last_long_slot", "last_long", LONG_HOUR)
+    last_short = _slot_from_state(st, "last_short_slot", "last_short", SHORT_HOUR)
+    every = int(os.environ.get("LONG_EVERY_DAYS", "2"))
+    long_after = soon if (force or not last_long) else max(soon, last_long + dt.timedelta(days=every, hours=-6))
+    long_slot = next_slot(LONG_HOUR, long_after)
+    short_after = soon if not last_short else max(soon, last_short + dt.timedelta(hours=18))
+    short_slot = next_slot(SHORT_HOUR, short_after)
+    if force:
+        return "long", long_slot
+    options = []
+    if long_slot <= horizon:
+        options.append((long_slot, "long"))
+    # a long day already gets its teaser Short, so a separate Short is only for other days
+    if short_slot <= horizon and short_slot.astimezone(_ny()).date() != long_slot.astimezone(_ny()).date():
+        options.append((short_slot, "short"))
+    if not options:
+        return None, None
+    slot, kind = min(options)             # fill the earliest free slot first
+    return kind, slot
 
 
 LONG_HOUR = int(os.environ.get("LONG_HOUR_ET", "14"))      # 2 PM New York
@@ -141,7 +186,7 @@ def find_topic(st, offset=0):
     raise RuntimeError("Не удалось подобрать тему с источниками")
 
 
-def daily_short(st, today, a):
+def daily_short(st, today, a, slot=None):
     """A standalone Short on its own new topic (days without a long video)."""
     topic, facts, urls = find_topic(st, offset=3)
     short_s = sc_mod.write_short(topic, facts, full_video=False)
@@ -152,13 +197,14 @@ def daily_short(st, today, a):
     if a.dry_run:
         return
     from upload import upload
-    when = peak_time(SHORT_HOUR)
+    when = iso(slot) if slot else None
     sid = upload(smp4, short_s["title"], description(short_s, sources_block(urls, facts)), short_s.get("tags", []),
                  publish_at=when)
     print("Short загружен, выйдет", when or "сразу", ": https://youtube.com/shorts/" + sid)
     st["videos"].append({"id": sid, "title": short_s["title"], "date": today.isoformat(), "type": "short"})
     st["history"].append(topic.get("topic") or short_s["title"])
     st["last_short"] = today.isoformat()
+    st["last_short_slot"] = iso(slot) if slot else iso(dt.datetime.now(dt.timezone.utc))
     save_state(st)
 
 
@@ -170,6 +216,8 @@ def main():
     ap.add_argument("--force", action="store_true", help="make a long video even if not due")
     ap.add_argument("--minutes", type=float, default=float(os.environ.get("LONG_MINUTES", "10")))
     ap.add_argument("--no-short", action="store_true")
+    ap.add_argument("--short", action="store_true", help="make only a Short (next 4 PM New York slot)")
+    ap.add_argument("--short-now", action="store_true", help="with --short: publish right away")
     a = ap.parse_args()
 
     os.makedirs(OUT, exist_ok=True)
@@ -178,24 +226,20 @@ def main():
     today = dt.date.today()
     every = int(os.environ.get("LONG_EVERY_DAYS", "2"))
     now = dt.datetime.now(dt.timezone.utc)
-    if not (a.force or a.sample or a.dry_run) and st.get("last_run_at"):
-        hours = (now - dt.datetime.fromisoformat(st["last_run_at"])).total_seconds() / 3600
-        if hours < 12:
-            print(f"Последняя публикация была {hours:.1f} ч назад (это запасной запуск). Выходим.")
-            return
-    if not (a.dry_run or a.sample):
-        st["last_run_at"] = now.isoformat()   # saved together with the first upload
-
-    long_due = True
-    if not (a.force or a.sample or a.dry_run) and st.get("last_long"):
-        days = (today - dt.date.fromisoformat(st["last_long"])).days
-        long_due = days >= every
-    if not long_due:
-        if st.get("last_short") == today.isoformat():
-            print("Сегодня Short уже вышел. Выходим.")
-            return
-        print("Длинное видео не сегодня: делаю отдельный Short на новую тему.")
-        return daily_short(st, today, a)
+    if a.sample or a.dry_run:
+        kind, slot = ("short", next_slot(SHORT_HOUR, now)) if a.short else ("long", next_slot(LONG_HOUR, now))
+    elif a.short:
+        kind, slot = "short", next_slot(SHORT_HOUR, now + dt.timedelta(minutes=40))
+        if a.short_now:
+            slot = None
+    else:
+        kind, slot = plan(st, now, a.force)
+    if kind is None:
+        print("Ближайшие слоты уже заняты загруженными видео. Выходим.")
+        return
+    print("План:", kind, "→", iso(slot) if slot else "сразу")
+    if kind == "short":
+        return daily_short(st, today, a, slot)
 
     # ---------- script
     if a.sample:
@@ -236,7 +280,7 @@ def main():
     long_id = None
     if not a.dry_run:
         from upload import set_thumbnail, upload
-        when = peak_time(LONG_HOUR)
+        when = iso(slot)
         long_id = upload(mp4, long_s["title"], description(long_s, src), long_s.get("tags", []), publish_at=when)
         print("Длинное видео загружено, выйдет", when or "сразу", ": https://youtu.be/" + long_id)
         set_thumbnail(long_id, png)
@@ -244,6 +288,7 @@ def main():
                              "seconds": round(total)})
         st["history"].append(topic.get("topic") or long_s["title"])
         st["last_long"] = today.isoformat()
+        st["last_long_slot"] = iso(slot)
         st["count"] = n + 1
         save_state(st)
 
@@ -254,13 +299,15 @@ def main():
             print(f"Внимание: Short длиннее 59 с ({stotal:.0f} с)")
         if not a.dry_run:
             from upload import upload
-            when = peak_time(TEASER_HOUR)
+            teaser = slot.astimezone(_ny()).replace(hour=TEASER_HOUR)
+            when = iso(teaser)
             extra = f"Full story: https://youtu.be/{long_id}" if long_id else ""
             sid = upload(smp4, short_s["title"], description(short_s, src, extra), short_s.get("tags", []),
                          publish_at=when)
             print("Short-тизер загружен, выйдет", when or "сразу", ": https://youtu.be/" + sid)
             st["videos"].append({"id": sid, "title": short_s["title"], "date": today.isoformat(), "type": "short"})
             st["last_short"] = today.isoformat()
+            st["last_short_slot"] = iso(teaser)
             save_state(st)
 
 
