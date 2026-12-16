@@ -1,7 +1,8 @@
 {
  "history": [
   "Nicolas Cage",
-  "The Eyeglasses Monopoly (Luxottica)"
+  "The Eyeglasses Monopoly (Luxottica)",
+  "The Collapse of Archegos Capital Management"
  ],
  "videos": [
   {
@@ -22,10 +23,23 @@
    "title": "Why Eyeglasses Cost $500",
    "date": "2026-12-15",
    "type": "short"
+  },
+  {
+   "id": "ECQw0zwu2gI",
+   "title": "How Bill Hwang Lost $36 Billion in 48 Hours Explained Like You're 5",
+   "date": "2026-12-16",
+   "type": "long",
+   "seconds": 368
+  },
+  {
+   "id": "X_2yR04J2vI",
+   "title": "How Bill Hwang Lost $36 Billion in 48 Hours",
+   "date": "2026-12-16",
+   "type": "short"
   }
  ],
- "last_long": "2026-12-14",
- "count": 1,
- "last_run_at": "2026-12-15T02:27:12.544945+00:00",
- "last_short": "2026-12-15"
+ "last_long": "2026-12-16",
+ "count": 2,
+ "last_run_at": "2026-12-16T06:34:52.878678+00:00",
+ "last_short": "2026-12-16"
 }
