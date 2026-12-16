@@ -2,7 +2,8 @@
  "history": [
   "Nicolas Cage",
   "The Eyeglasses Monopoly (Luxottica)",
-  "The Collapse of Archegos Capital Management"
+  "The Collapse of Archegos Capital Management",
+  "The Lou Pearlman Ponzi scheme"
  ],
  "videos": [
   {
@@ -36,10 +37,17 @@
    "title": "How Bill Hwang Lost $36 Billion in 48 Hours",
    "date": "2026-12-16",
    "type": "short"
+  },
+  {
+   "id": "7SRAlrEkDpA",
+   "title": "Lou Pearlman stole a billion dollars using boy bands",
+   "date": "2026-12-16",
+   "type": "short"
   }
  ],
  "last_long": "2026-12-16",
  "count": 2,
  "last_run_at": "2026-12-16T06:34:52.878678+00:00",
- "last_short": "2026-12-16"
+ "last_short": "2026-12-16",
+ "last_short_slot": "2026-12-17T21:00:00Z"
 }
