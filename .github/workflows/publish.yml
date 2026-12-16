@@ -5,7 +5,7 @@ on:
     # Videos are made in the US morning and scheduled on YouTube for the US peak:
     # long video 2 PM New York, Short 4 PM, teaser Short 5 PM (times set in agent/main.py).
     # 13:13 UTC = 8:13 AM New York (winter) = 18:13 Tashkent. Two backup runs in case GitHub skips one;
-    # the agent exits by itself if it already uploaded within the last 12 hours.
+    # every video goes into the next free peak slot, so late or extra runs are harmless.
     - cron: "13 13 * * *"
     - cron: "43 14 * * *"
     - cron: "17 16 * * *"
@@ -13,6 +13,10 @@ on:
     inputs:
       force:
         description: "Make a long video now, even if it is not due"
+        type: boolean
+        default: false
+      short:
+        description: "Make only a Short now (published right away)"
         type: boolean
         default: false
       dry_run:
@@ -74,7 +78,7 @@ jobs:
           KOKORO_SPEED: ${{ vars.KOKORO_SPEED || '1.05' }}
           TTS_VOICE: ${{ vars.TTS_VOICE || 'en-US-AndrewMultilingualNeural' }}
           PYTHONUNBUFFERED: "1"
-        run: python agent/main.py ${{ inputs.force && '--force' || '' }} ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: python agent/main.py ${{ inputs.force && '--force' || '' }} ${{ inputs.short && '--short --short-now' || '' }} ${{ inputs.dry_run && '--dry-run' || '' }}
 
       - name: Save progress
         if: always()
