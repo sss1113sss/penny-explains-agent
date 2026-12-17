@@ -79,11 +79,17 @@ jobs:
           TTS_VOICE: ${{ vars.TTS_VOICE || 'en-US-AndrewMultilingualNeural' }}
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
           REQUIRE_KOKORO: ${{ vars.REQUIRE_KOKORO || '1' }}
+          # Custom animations: Claude if the ANTHROPIC_API_KEY secret exists (paid), otherwise free Gemini.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANIM_ENGINE: ${{ vars.ANIM_ENGINE || 'auto' }}
+          VISUAL_STYLE: ${{ vars.VISUAL_STYLE || 'cartoon' }}
+          ANIM_SCENES: ${{ vars.ANIM_SCENES || '14' }}
+          ANIM_SCENES_SHORT: ${{ vars.ANIM_SCENES_SHORT || '8' }}
           PYTHONUNBUFFERED: "1"
         run: python agent/main.py ${{ inputs.force && '--force' || '' }} ${{ inputs.short && '--short --short-now' || '' }} ${{ inputs.dry_run && '--dry-run' || '' }}
 
       - name: Save progress
-        if: always()
+        if: always() && !inputs.dry_run
         run: |
           git config user.name "penny-bot"
           git config user.email "bot@users.noreply.github.com"
@@ -100,5 +106,6 @@ jobs:
             out/*.mp4
             out/thumb.png
             out/script.json
+            out/*_anim.json
           retention-days: 3
           if-no-files-found: ignore

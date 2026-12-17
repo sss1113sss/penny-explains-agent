@@ -23,6 +23,10 @@ CATEGORIES = [
     "a famous financial crash, bubble or collapse from history",
     "an everyday money mystery that confuses adults (why something costs what it costs, hidden fees, how a system works)",
     "a famous con artist or Ponzi scheme and how it fooled smart people",
+    # the biggest "explained like you're 5" hits right now are big money questions people hear in the news
+    # (e.g. "Who does America owe $40 trillion?" got over a million views on a small channel)
+    "a big money question people hear about in the news (the national debt, inflation, tariffs, house prices, "
+    "interest rates, the stock market, the Fed), turned into a simple question title with the latest real numbers",
 ]
 
 BANNED = """Write like a sharp human YouTuber, not like an AI. Never use these patterns:
@@ -133,6 +137,8 @@ instantly clickable hook (a famous brand, product or person everyone knows, plus
 Avoid anything already covered: {history}.
 Also avoid these, other channels covered them recently: {crowded}.
 Avoid topics where the facts are still only rumors. No medical or political-party topics.
+If the category is a money question from the news, the topic is the question itself (no villain needed),
+the title is the question ("Who Does America Owe $40 Trillion? Explained Like You're 5"), stay neutral, no party politics.
 
 Reply with JSON only: {{"topic": "...", "title": "... Explained Like You're 5", "angle": "one sentence: the hook / surprise",
 "search": "3-5 word YouTube search query for this story",
@@ -275,7 +281,7 @@ def research(topic):
 
 SCENE_DOC = """Each scene = ONE short spoken sentence (5-18 words, never more) + one visual. Short scenes = fast cuts = people keep watching. Visual "type" is one of:
 - "narrator": Penny the coin mascot talks to camera. Fields: penny {{emotion, pose}}, optional icon, optional icon_cue (a word from the narration when the icon pops in)
-- "person": a stick figure. Fields: person {{name, hat (top_hat|cap|crown|helmet|none), color (black|blue|red|green|purple|yellow|gray), emotion, pose, hair (short|long|none), glasses (true/false)}}, optional icon, optional bubble (max 10 words, what they say or think)
+- "person": a cartoon character from the story. Fields: person {{name, hat (top_hat|cap|crown|helmet|none), color (black|blue|red|green|purple|yellow|gray), emotion, pose, hair (short|long|none), glasses (true/false), look {{gender (male|female), age (kid|teen|adult|old), skin (light|fair|tan|olive|brown|dark), hair_style (short|spiky|curly|long|curly_long|ponytail|bun|bald), hair_color (black|dark_brown|brown|blonde|ginger|gray|white), outfit (suit|hoodie|tshirt|dress|coat|uniform), shirt_color, beard (true/false)}}}}, optional icon, optional bubble (max 10 words, what they say or think). Give the same person the same name and the same look in every scene.
 - "icons": 1-3 icons in a row. Fields: icons [names], labels [max 4 words each, ideally words from the narration], flow (true = arrows between them, for "this leads to that")
 - "big_number": a huge number that counts up. Fields: number (like "$25 billion" or "1,200"), label (max 6 words), optional icon
 - "versus": two things compared. Fields: left {{icon, label, color}}, right {{icon, label, color}}
@@ -283,7 +289,8 @@ SCENE_DOC = """Each scene = ONE short spoken sentence (5-18 words, never more) +
 - "timeline": Fields: points [{{year, label (max 4 words)}}] (2-4 points)
 - "headline": a newspaper headline (paraphrase, never a real quote). Fields: source (invented paper name like "The Daily Coin"), headline (max 9 words)
 - "list": Fields: title (max 4 words), items (2-4 items, max 5 words each), mark (check|cross)
-Every scene may also have "caption": 1-4 BIG words shown on top (only on key moments, about every 3rd scene), and penny {{emotion, pose}} for the little Penny in the corner.
+Every scene may also have "caption": 1-4 BIG words shown on top (only on key moments, about every 3rd scene), and penny {{emotion, pose}} for Penny.
+The video is a cartoon: every scene also gets "place", where this moment happens: studio|office|bank|shop|street|park|home|kitchen|classroom|hospital|factory|gym. Keep one place for 2-4 scenes in a row and change it when the story moves (a CEO in an office, savings at the bank, prices at the shop). Optional "night": true for night scenes. Charts, numbers, lists and icons are shown on a big whiteboard in that place.
 emotion: happy|sad|shocked|angry|smug|neutral. pose: idle|point|shrug|cheer|shock|think (person also: sad|hold).
 Icons available: {icons}."""
 
@@ -596,6 +603,12 @@ def validate(data, min_scenes=5):
             break
     scenes = []
     for sc in data.get("scenes") or []:
+        if isinstance(sc, dict) and not str(sc.get("narration", "")).strip():
+            # Gemini sometimes renames the field; accept the common variants instead of dropping the scene
+            for alt in ("voiceover", "voice_over", "voice", "speech", "line"):
+                if isinstance(sc.get(alt), str) and sc[alt].strip():
+                    sc["narration"] = sc[alt]
+                    break
         if not isinstance(sc, dict) or not str(sc.get("narration", "")).strip():
             continue
         sc["narration"] = re.sub(r"\s+", " ", re.sub(r"\s*[—–]\s*", ", ", str(sc["narration"]))).strip()

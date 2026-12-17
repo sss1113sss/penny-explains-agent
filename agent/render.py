@@ -6,6 +6,8 @@ import subprocess
 
 import cairocffi as cairo
 
+import anim
+import cartoon
 import doodle as d
 
 FPS = int(os.environ.get("FPS", "24"))
@@ -577,7 +579,42 @@ def draw_background(ctx, L, sc, boil):
         q.line([(0, -1), (0, 1)], lw=4, color=d.WHITE)
 
 
+def draw_board_content(ctx, L, sc, t, boil):
+    if sc.get("anim"):
+        ctx.save()
+        try:
+            anim.draw_scene(ctx, L, sc, t, boil)
+        except Exception as e:          # a broken custom animation never stops the video
+            print("Анимация сцены", sc.get("_i"), "сломалась, рисую обычную:", repr(e)[:120])
+            sc.pop("anim", None)
+        ctx.restore()
+    if not sc.get("anim"):
+        DRAWERS.get(sc.get("type"), draw_narrator)(ctx, L, sc, t, boil)
+
+
+def draw_frame_cartoon(ctx, L, sc, t, chunks, ci, boil):
+    """Cartoon look (like StoryPulse): a drawn place, Penny and people with faces, a whiteboard for the graphics."""
+    local = t - sc["start"]
+    k = clamp(local / max(sc["dur"], 0.1))
+    zoom = 1.0 + 0.05 * k if sc.get("_i", 0) % 2 == 0 else 1.05 - 0.05 * k
+    shake = 0
+    if sc.get("type") == "big_number" and (0.04 < local < 0.28 if sc.get("_i", 0) == 0 else 0.12 < local < 0.40):
+        shake = math.sin(local * 90) * 6
+    sc["_tint"] = _bg_color(sc)
+    ctx.save()
+    ctx.translate(L.W / 2 + shake, L.H / 2)
+    ctx.scale(zoom, zoom)
+    ctx.translate(-L.W / 2, -L.H / 2)
+    cartoon.draw_background(ctx, L, sc)
+    cartoon.draw_scene(ctx, L, sc, t, boil, lambda: draw_board_content(ctx, L, sc, t, boil))
+    ctx.restore()
+    draw_caption(ctx, L, sc, t, boil)
+    return draw_subs(ctx, L, chunks, t, ci)
+
+
 def draw_frame(ctx, L, sc, t, chunks, ci, boil):
+    if sc.get("_cart"):
+        return draw_frame_cartoon(ctx, L, sc, t, chunks, ci, boil)
     ctx.set_source_surface(d.paper(L.W, L.H))
     ctx.paint()
     draw_background(ctx, L, sc, boil)
@@ -598,7 +635,7 @@ def draw_frame(ctx, L, sc, t, chunks, ci, boil):
     ctx.translate(L.cx, L.cy)
     ctx.scale(s, s)
     ctx.translate(-L.cx, -L.cy)
-    DRAWERS.get(sc.get("type"), draw_narrator)(ctx, L, sc, t, boil)
+    draw_board_content(ctx, L, sc, t, boil)
     ctx.restore()
     draw_caption(ctx, L, sc, t, boil)
     draw_penny_corner(ctx, L, sc, t, boil)
@@ -612,6 +649,9 @@ def render_video(scenes, audio_path, out_path, vertical=False, fps=FPS, watermar
     for i, sc in enumerate(scenes):
         sc["_i"] = i
         sc["_bg"] = off
+    anim.check_scenes(scenes, L)
+    if cartoon.enabled():
+        cartoon.prepare(scenes)
     total = scenes[-1]["start"] + scenes[-1]["dur"]
     words = [w for sc in scenes for w in (sc.get("words") or [])]
     chunks = build_chunks(words, 3 if vertical else 7) or [(0, 0, [("", 0, 0)])]
@@ -650,6 +690,8 @@ def still(scenes, t, path, vertical=False):
     for i, sc in enumerate(scenes):
         sc["_i"] = i
         sc["_bg"] = off
+    if cartoon.enabled():
+        cartoon.prepare(scenes)
     words = [w for sc in scenes for w in (sc.get("words") or [])]
     chunks = build_chunks(words, 3 if vertical else 7) or [(0, 0, [("", 0, 0)])]
     si = 0
