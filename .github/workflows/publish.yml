@@ -26,6 +26,10 @@ on:
         description: "Test: make the videos but do not upload (download them from Artifacts)"
         type: boolean
         default: false
+      preview_run:
+        description: "Show in the log the title, description and frames of this test run's Short"
+        type: string
+        default: ""
       upload_run:
         description: "Publish now the Short from this test run (its run id); makes nothing new"
         type: string
@@ -76,15 +80,24 @@ jobs:
         run: git fetch -q origin main && git show origin/main:state.json > state.json
 
       - name: Get the tested Short
-        if: inputs.upload_run != ''
+        if: inputs.upload_run != '' || inputs.preview_run != ''
         uses: actions/download-artifact@v4
         with:
           name: videos
           path: out
-          run-id: ${{ inputs.upload_run }}
+          run-id: ${{ inputs.upload_run || inputs.preview_run }}
           github-token: ${{ github.token }}
 
+      - name: Preview the tested Short
+        if: inputs.preview_run != ''
+        run: |
+          cat out/short_upload.json
+          ffprobe -v error -show_entries format=duration -of csv=p=0 out/short.mp4
+          ffmpeg -v error -i out/short.mp4 -vf "fps=1/6,scale=270:-1,tile=6x2" -frames:v 1 -q:v 4 out/preview.jpg
+          echo "PREVIEW-BEGIN"; base64 -w 0 out/preview.jpg; echo; echo "PREVIEW-END"
+
       - name: Make and publish
+        if: inputs.preview_run == ''
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-flash-latest' }}
@@ -111,7 +124,7 @@ jobs:
         run: python agent/main.py ${{ inputs.upload_run != '' && '--upload-saved' || '' }} ${{ inputs.force && '--force' || '' }} ${{ inputs.short && '--short --short-now' || '' }} ${{ inputs.dry_run && '--dry-run' || '' }}
 
       - name: Save progress
-        if: always() && !inputs.dry_run
+        if: always() && !inputs.dry_run && inputs.preview_run == ''
         run: |
           git config user.name "penny-bot"
           git config user.email "bot@users.noreply.github.com"
