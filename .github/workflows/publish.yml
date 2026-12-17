@@ -77,6 +77,8 @@ jobs:
           KOKORO_VOICE: ${{ vars.KOKORO_VOICE || 'am_michael' }}
           KOKORO_SPEED: ${{ vars.KOKORO_SPEED || '1.05' }}
           TTS_VOICE: ${{ vars.TTS_VOICE || 'en-US-AndrewMultilingualNeural' }}
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+          REQUIRE_KOKORO: ${{ vars.REQUIRE_KOKORO || '1' }}
           PYTHONUNBUFFERED: "1"
         run: python agent/main.py ${{ inputs.force && '--force' || '' }} ${{ inputs.short && '--short --short-now' || '' }} ${{ inputs.dry_run && '--dry-run' || '' }}
 
@@ -86,7 +88,8 @@ jobs:
           git config user.name "penny-bot"
           git config user.email "bot@users.noreply.github.com"
           git add state.json || true
-          git diff --cached --quiet || (git commit -m "New video published" && git pull --rebase -q origin main && git push)
+          git add -A thumbs 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "Update channel state" && git pull --rebase -q origin main && git push)
 
       - name: Keep the videos for 3 days
         if: always()

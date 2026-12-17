@@ -10,7 +10,7 @@ def _bg(ctx, color):
     ctx.set_source_surface(d.paper(W, H))
     ctx.paint()
     if color:
-        ctx.set_source_rgba(*color, 0.18)
+        ctx.set_source_rgba(*color, 0.55)       # was 0.18: too pale, thumbnails blended into the white feed
         ctx.paint()
 
 
@@ -54,7 +54,7 @@ def make_thumb(path, text, icon="money_bag", variant=0, number=None):
         _big_text(ctx, text, 640, 110, 1180, 130, anchor="center", lines_max=1)
     else:        # big number / text right, stick person left
         _bg(ctx, d.GREEN)
-        d.person(ctx, 250, 330, 280, t=0.3, emotion="shocked", pose="shock", hat="top_hat", color=d.INK, seed=7)
+        d.person(ctx, 250, 400, 230, t=0.3, emotion="shocked", pose="shock", hat="top_hat", color=d.INK, seed=7)
         if number:
             n = d.fit_text(ctx, number, 700, 220, d.BOLD)
             tw = d.text_size(ctx, number, n, d.BOLD)[0]

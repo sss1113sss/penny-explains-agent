@@ -6,6 +6,8 @@ numpy>=1.26
 google-api-python-client>=2.100
 google-auth>=2.20
 google-auth-oauthlib>=1.0
-kokoro>=0.9.4
+# Voice: pinned. torch 2.16 broke Kokoro ("torch.jit has no attribute script"), 2.15 works.
+kokoro==0.9.4
+misaki==0.9.4
 soundfile>=0.12
-torch
+torch==2.15.0

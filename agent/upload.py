@@ -46,8 +46,11 @@ def upload(path, title, description, tags, publish_at=None, privacy=None):
 
 
 def set_thumbnail(video_id, png):
+    """True if YouTube accepted the thumbnail. Fails with 403 until the channel is phone-verified."""
     try:
         youtube().thumbnails().set(videoId=video_id, media_body=MediaFileUpload(png, mimetype="image/png")).execute()
-        print("Обложка загружена.")
+        print("Обложка загружена:", video_id)
+        return True
     except Exception as e:
-        print("Обложку загрузить не удалось (подтвердите канал по телефону: youtube.com/verify):", repr(e)[:160])
+        print("Обложку загрузить не удалось (подтвердите канал по телефону: youtube.com/verify):", repr(e)[:300])
+        return False

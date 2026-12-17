@@ -63,41 +63,50 @@ def _models(client):
 
 def _gen(prompt, as_json=False, search=False, temperature=0.8):
     """Returns (text_or_json, source_urls)."""
+    import time
     client = _client()
     last = None
-    for model in _models(client):
-        for _ in range(2):
-            try:
-                cfg = {"temperature": temperature}
-                if search:
-                    cfg["tools"] = [{"google_search": {}}]
-                elif as_json:
-                    cfg["response_mime_type"] = "application/json"
-                r = client.models.generate_content(model=model, contents=prompt, config=cfg)
-                text = (r.text or "").strip()
-                urls = []
+    models = _models(client)
+    for round_ in range(3):               # all models overloaded (503) happens often: wait and go again
+        if round_:
+            print(f"Все модели Gemini заняты, жду {30 * round_} с и пробую снова")
+            time.sleep(30 * round_)
+        for model in models:
+            for _ in range(2):
                 try:
-                    gm = r.candidates[0].grounding_metadata
-                    for ch in (gm.grounding_chunks or []):
-                        if ch.web and ch.web.uri:
-                            urls.append((ch.web.title or "", ch.web.uri))
-                except Exception:
-                    pass
-                if as_json:
-                    text = re.sub(r"^```(json)?|```$", "", text.strip()).strip()
-                    m = re.search(r"[\[{].*[\]}]", text, re.S)
-                    return json.loads(m.group(0) if m else text), urls
-                return text, urls
-            except Exception as e:
-                last = e
-                print("Gemini", model, "повтор:", repr(e)[:160])
-                msg = repr(e)
-                if any(x in msg for x in ("404", "NOT_FOUND", "503", "UNAVAILABLE")):
-                    break                     # model missing or overloaded: try the next one at once
-                if "429" in msg:
-                    import time
-                    time.sleep(8)
+                    return _gen_once(client, model, prompt, as_json, search, temperature)
+                except Exception as e:
+                    last = e
+                    print("Gemini", model, "повтор:", repr(e)[:160])
+                    msg = repr(e)
+                    if any(x in msg for x in ("404", "NOT_FOUND", "503", "UNAVAILABLE")):
+                        break                 # model missing or overloaded: try the next one at once
+                    if "429" in msg:
+                        time.sleep(8)
     raise RuntimeError(f"Gemini недоступен: {last}")
+
+
+def _gen_once(client, model, prompt, as_json, search, temperature):
+    cfg = {"temperature": temperature}
+    if search:
+        cfg["tools"] = [{"google_search": {}}]
+    elif as_json:
+        cfg["response_mime_type"] = "application/json"
+    r = client.models.generate_content(model=model, contents=prompt, config=cfg)
+    text = (r.text or "").strip()
+    urls = []
+    try:
+        gm = r.candidates[0].grounding_metadata
+        for ch in (gm.grounding_chunks or []):
+            if ch.web and ch.web.uri:
+                urls.append((ch.web.title or "", ch.web.uri))
+    except Exception:
+        pass
+    if as_json:
+        text = re.sub(r"^```(json)?|```$", "", text.strip()).strip()
+        m = re.search(r"[\[{].*[\]}]", text, re.S)
+        return json.loads(m.group(0) if m else text), urls
+    return text, urls
 
 
 # ------------------------------------------------------------------ 1. topic
@@ -106,27 +115,81 @@ TOPIC_PROMPT = """You run a fast-growing English YouTube channel "Penny Explains
 in the format "<Topic> Explained Like You're 5". The audience: US adults 25-55 who are curious about money,
 business and scandals but hate boring finance talk.
 
-These titles already got huge views on small channels:
+These titles already got huge views on small channels (copy the format, NOT the topics):
 {winners}
 
 Pick ONE new topic for the next video in this category: {category}.
 The story must be real, finished and well documented, with its own English Wikipedia article.
 It must be a story with a clear villain, mistake or surprising twist, big numbers, and a simple lesson.
+Dozens of faceless channels already retell the most famous stories (Nicolas Cage, FTX, Enron, Madoff, Theranos,
+Mayweather, WeWork...). Prefer a story that most people have NOT seen a video about yet, but that has an
+instantly clickable hook (a famous brand, product or person everyone knows, plus a shocking number).
 Avoid anything already covered: {history}.
+Also avoid these, other channels covered them recently: {crowded}.
 Avoid topics where the facts are still only rumors. No medical or political-party topics.
 
 Reply with JSON only: {{"topic": "...", "title": "... Explained Like You're 5", "angle": "one sentence: the hook / surprise",
+"search": "3-5 word YouTube search query for this story",
 "wikipedia": ["exact English Wikipedia article title", "optional second related article title"]}}"""
 
 
+def competition(query, days=120):
+    """Recent YouTube videos on the same story, via the free YouTube Data API key (YT_API_KEY, optional).
+    Returns a list of (title, channel, views) or None when no key / error."""
+    key = os.environ.get("YT_API_KEY")
+    if not key or not query:
+        return None
+    import datetime as dt
+    import urllib.parse
+    import urllib.request
+    after = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        q = urllib.parse.urlencode({"part": "snippet", "q": query, "type": "video", "maxResults": 15,
+                                    "publishedAfter": after, "relevanceLanguage": "en", "key": key})
+        with urllib.request.urlopen("https://www.googleapis.com/youtube/v3/search?" + q, timeout=30) as r:
+            items = json.loads(r.read().decode()).get("items", [])
+        ids = ",".join(i["id"]["videoId"] for i in items if i.get("id", {}).get("videoId"))
+        views = {}
+        if ids:
+            q = urllib.parse.urlencode({"part": "statistics", "id": ids, "key": key})
+            with urllib.request.urlopen("https://www.googleapis.com/youtube/v3/videos?" + q, timeout=30) as r:
+                for v in json.loads(r.read().decode()).get("items", []):
+                    views[v["id"]] = int(v.get("statistics", {}).get("viewCount", 0))
+        words = [w.lower() for w in re.findall(r"[A-Za-z]{4,}", query)][:3]
+        out = []
+        for i in items:
+            vid = i.get("id", {}).get("videoId")
+            title = i.get("snippet", {}).get("title", "")
+            if vid and sum(w in title.lower() for w in words) >= min(2, len(words)):   # really about the same story
+                out.append((title, i["snippet"].get("channelTitle", ""), views.get(vid, 0)))
+        return out
+    except Exception as e:
+        print("Проверка конкуренции пропущена:", repr(e)[:150])
+        return None
+
+
 def pick_topic(history, category=None):
+    """Asks Gemini for a topic. With YT_API_KEY set, rejects stories that 3+ channels covered in the last 4 months."""
     cat = category or random.choice(CATEGORIES)
-    t, _ = _gen(TOPIC_PROMPT.format(winners=WINNERS, category=cat, history="; ".join(history[-60:]) or "none"),
-                as_json=True, temperature=1.0)
-    if isinstance(t, list):
-        t = t[0]
-    print("Тема:", t)
-    return t
+    crowded, best = [], None
+    for attempt in range(3):
+        t, _ = _gen(TOPIC_PROMPT.format(winners=WINNERS, category=cat, history="; ".join(history[-60:]) or "none",
+                                        crowded="; ".join(crowded) or "none"),
+                    as_json=True, temperature=1.0)
+        if isinstance(t, list):
+            t = t[0]
+        print("Тема:", t)
+        rivals = competition(t.get("search") or t.get("topic"))
+        if rivals is None:
+            return t
+        print(f"Конкуренты за 4 месяца: {len(rivals)}", [f"{r[0][:50]} ({r[2]})" for r in rivals[:5]])
+        if best is None or len(rivals) < best[0]:
+            best = (len(rivals), t)
+        if len(rivals) < 3:
+            return t
+        crowded.append(t.get("topic", ""))
+    print("Все темы заняты конкурентами, беру наименее занятую")
+    return best[1]
 
 
 # ------------------------------------------------------------------ 2. research
@@ -134,12 +197,15 @@ def pick_topic(history, category=None):
 RESEARCH_PROMPT = """Below are Wikipedia articles about this topic: {topic}
 Angle: {angle}
 
-Using ONLY these articles, write a FACT SHEET for a scriptwriter, as short bullet points:
-- the key people and companies, what they did, when, and the money involved (exact numbers with dates)
-- the timeline of events (years and months)
+Using ONLY these articles, write a DETAILED FACT SHEET for a scriptwriter who must fill a 10-minute video,
+as 35-60 bullet points:
+- the key people and companies, who they were before the story, what they did, when, and the money involved
+  (exact numbers with dates)
+- a detailed timeline of events (years and months), including the small steps between the big moments
 - legal status for every accusation: convicted / pleaded guilty / settled / charged / alleged / denied (be precise)
-- 3-5 surprising details that make good "wait, what?" moments
-- a simple everyday analogy that explains the core idea to a 5-year-old
+- 6-10 surprising details that make good "wait, what?" moments (odd purchases, mistakes, coincidences, reactions)
+- who else was affected (investors, employees, customers) and how
+- 2 simple everyday analogies that explain the core idea to a 5-year-old
 - what happened in the end and where things stand now (as of the article)
 Never add facts that are not in the articles.
 
@@ -237,6 +303,10 @@ Legal care: for any accusation use the exact legal status from the fact sheet (c
 
 Change the visual type often (never the same type 2 times in a row) and put a caption on every 3rd scene.
 Spell every name exactly as in the fact sheet. Timeline points must have different years and different labels. Use person scenes for the main characters (keep each character's look the same every time).
+Chapters: put "chapter": "2-5 word chapter title" on scene 1 and on the first scene of each new part of the story
+(5-8 chapters in total, at least 1 minute apart). Chapter titles must create curiosity, e.g. "The $50 million mistake".
+LENGTH IS CRITICAL: the narration must really add up to about {words} words in {scenes}+ scenes. Short drafts get rejected.
+Use the whole fact sheet: every surprising detail, the people affected, the small steps between the big moments.
 Also write:
 - "title": the YouTube title, under 70 characters, format like the winners (keep "Explained Like You're 5" when it fits)
 - "thumb_text": 2-4 BIG words for the thumbnail that create curiosity (not the title)
@@ -245,6 +315,59 @@ Also write:
 - "tags": 8-12 search tags
 
 Return JSON only: {{"title": ..., "thumb_text": ..., "thumb_icon": ..., "description": ..., "tags": [...], "scenes": [{{"type": ..., "narration": ..., ...}}]}}"""
+
+EXPAND_PROMPT = """This YouTube script is too short: {have} words of narration, it needs about {words} words ({minutes} minutes).
+Rewrite it as a longer version with about {scenes} scenes. Keep the hook (first 4 scenes) and the ending as they are.
+Add new scenes in the middle using facts from the FACT SHEET that the script does not use yet: more details,
+more "wait, what?" moments, the people affected, the small steps between the big moments, and come back to the
+kid-level analogy. Keep the same rules: one short sentence (5-18 words) per scene, same JSON fields, chapters,
+captions, never the same visual type twice in a row, exact legal status, use ONLY facts from the fact sheet.
+{banned}
+
+FACT SHEET:
+{facts}
+
+SCRIPT (JSON):
+{script}
+
+Return the FULL new script as JSON only, same format (title, thumb_text, thumb_icon, description, tags, scenes)."""
+
+
+def _words(data):
+    return sum(len(str(s.get("narration", "")).split()) for s in data.get("scenes") or [])
+
+
+def write_long(topic, facts, minutes=10):
+    words = int(minutes * 130)                   # actual pace with 0.32s scene gaps is ~116-130 words/min
+    prompt = LONG_PROMPT.format(title=topic["title"], words=words, minutes=minutes, scenes=int(words / 13),
+                                facts=facts, banned=BANNED, scene_doc=SCENE_DOC.format(icons=", ".join(ICONS)))
+    data, _ = _gen(prompt, as_json=True, temperature=0.85)
+    data = validate(data, min_scenes=25)
+    for _ in range(2):                           # Gemini tends to stop at ~half the requested length
+        have = _words(data)
+        print(f"Длина сценария: {have} слов из {words}")
+        if have >= words * 0.85:
+            break
+        try:
+            longer, _ = _gen(EXPAND_PROMPT.format(have=have, words=words, minutes=minutes, scenes=int(words / 13),
+                                                  banned=BANNED, facts=facts,
+                                                  script=json.dumps(data, ensure_ascii=False)),
+                             as_json=True, temperature=0.7)
+            if isinstance(longer, dict):
+                for k in ("title", "thumb_text", "thumb_icon", "description", "tags"):
+                    if not longer.get(k) and data.get(k):
+                        longer[k] = data[k]
+            longer = validate(longer, min_scenes=25)
+            if _words(longer) > have:
+                data = longer
+                print(f"После расширения: {_words(data)} слов")
+            else:
+                break
+        except Exception as e:
+            print("Удлинить сценарий не удалось:", repr(e)[:150])
+            break
+    return data
+
 
 SHORT_PROMPT = """Write a YouTube Shorts script (vertical, 40-55 seconds, {words} words total, {scenes} scenes) for the channel
 "Penny Explains" - doodle videos where Penny, a gold coin, explains money like you're 5.
@@ -263,14 +386,6 @@ Rules:
 Every scene needs a short narration (5-18 words). Use big_number, person, versus and icons scenes most.
 Also "title" (under 60 characters, curiosity, no hashtags), "description" (1-2 sentences), "tags" (6-10).
 Return JSON only: {{"title": ..., "description": ..., "tags": [...], "scenes": [...]}}"""
-
-
-def write_long(topic, facts, minutes=10):
-    words = int(minutes * 150)
-    prompt = LONG_PROMPT.format(title=topic["title"], words=words, minutes=minutes, scenes=int(words / 13),
-                                facts=facts, banned=BANNED, scene_doc=SCENE_DOC.format(icons=", ".join(ICONS)))
-    data, _ = _gen(prompt, as_json=True, temperature=0.85)
-    return validate(data, min_scenes=25)
 
 
 def write_short(topic, facts, full_video=False):

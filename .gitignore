@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+fonts/
+out/
+client_secret.json

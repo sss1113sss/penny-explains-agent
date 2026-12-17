@@ -70,8 +70,14 @@ https://aistudio.google.com/apikey → **Create API key** → скопируйт
 | `YT_PRIVACY` | public | public / unlisted / private (для теста) |
 | `KOKORO_VOICE` | am_michael | голос диктора: am_michael, am_puck, am_fenrir, am_adam, af_heart (женский) или смесь двух через запятую, например `am_michael,am_puck` — уникальный голос канала |
 | `KOKORO_SPEED` | 1.05 | скорость речи (1.0 — обычная) |
-| `TTS_ENGINE` | kokoro | kokoro или edge (запасной голос Microsoft; включается сам, если Kokoro сломается) |
+| `TTS_ENGINE` | kokoro | kokoro или edge (запасной голос Microsoft) |
+| `REQUIRE_KOKORO` | 1 | `1` — остановить запуск, если Kokoro сломался (чтобы голос не менялся); `0` — переключиться на edge-tts |
 | `GEMINI_MODEL` | gemini-flash-latest | модель Gemini |
+
+Дополнительный секрет **YT_API_KEY** (необязательно): API-ключ из того же проекта Google Cloud (**Credentials → Create credentials → API key**). Если добавить его в Secrets, агент перед выбором темы будет проверять YouTube и пропускать истории, по которым за последние 4 месяца уже вышло 3 и более видео.
+
+## Очередь обложек (`thumbs/`)
+Если канал ещё не подтверждён по телефону, YouTube отклоняет загрузку обложки. Агент сохраняет её в `thumbs/<video_id>.png` и пытается загрузить повторно в начале каждого запуска. Как только подтвердите канал, все обложки из очереди загрузятся сами (можно не ждать расписания и нажать **Run workflow** без галочек).
 
 ## Музыка (по желанию)
 Положите 2–5 треков `.mp3` без авторских прав (Фонотека YouTube) в `assets/music/` — агент подложит их тихо под голос.

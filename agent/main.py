@@ -55,7 +55,8 @@ def install_fonts():
 def sfx_events(scenes):
     ev = []
     for i, s in enumerate(scenes):
-        if i:
+        # a whoosh on every cut (70+ per video) gets tiring: only on key moments and every 3rd cut
+        if i and (s.get("chapter") or s.get("caption") or i % 3 == 0):
             ev.append((s["start"] + 0.02, "whoosh"))
         keys = []
         if s["type"] == "icons":
@@ -71,6 +72,59 @@ def sfx_events(scenes):
         for t in render.cue_times(s, keys) if keys else []:
             ev.append((t, "pop"))
     return ev
+
+
+def chapters_block(scenes):
+    """YouTube chapters: first at 0:00, at least 3, each at least 10 s long. Empty string if not possible."""
+    marks = []
+    for s in scenes:
+        title = str(s.get("chapter") or "").strip()
+        if not title:
+            continue
+        t = int(max(0, s["start"]))
+        if marks and t - marks[-1][0] < 10:
+            continue
+        marks.append((t, title[:60]))
+    if not marks:
+        return ""
+    if marks[0][0] < 10:
+        marks[0] = (0, marks[0][1])
+    else:
+        marks.insert(0, (0, "The hook"))
+    if len(marks) < 3:
+        return ""
+    return "Chapters:\n" + "\n".join(f"{t // 60}:{t % 60:02d} {title}" for t, title in marks)
+
+
+THUMBS = os.path.join(ROOT, "thumbs")
+
+
+def queue_thumb(video_id, png):
+    """Keep a thumbnail that YouTube refused (channel not verified yet); retried on every run."""
+    import shutil
+    os.makedirs(THUMBS, exist_ok=True)
+    shutil.copy(png, os.path.join(THUMBS, video_id + ".png"))
+    print("Обложка сохранена в очередь:", f"thumbs/{video_id}.png")
+
+
+def retry_thumbs():
+    """Try again to set every queued thumbnail. Works by itself once the channel is phone-verified."""
+    if not os.path.isdir(THUMBS):
+        return
+    pending = sorted(f for f in os.listdir(THUMBS) if f.endswith(".png"))
+    if not pending:
+        return
+    try:
+        from upload import set_thumbnail
+    except Exception as e:
+        print("Очередь обложек пропущена:", repr(e)[:120])
+        return
+    print("Очередь обложек:", len(pending))
+    for f in pending:
+        if set_thumbnail(f[:-4], os.path.join(THUMBS, f)):
+            os.remove(os.path.join(THUMBS, f))
+        else:
+            break                        # same reason for all of them, no need to hammer the API
 
 
 def build_video(script, name, vertical, fake_voice, rate):
@@ -226,6 +280,8 @@ def main():
     today = dt.date.today()
     every = int(os.environ.get("LONG_EVERY_DAYS", "2"))
     now = dt.datetime.now(dt.timezone.utc)
+    if not (a.sample or a.dry_run):
+        retry_thumbs()
     if a.sample or a.dry_run:
         kind, slot = ("short", next_slot(SHORT_HOUR, now)) if a.short else ("long", next_slot(LONG_HOUR, now))
     elif a.short:
@@ -277,13 +333,17 @@ def main():
     png = thumb.make_thumb(os.path.join(OUT, "thumb.png"), long_s.get("thumb_text") or "Explained",
                            long_s.get("thumb_icon", "money_bag"), variant=n, number=num if n % 3 == 2 else None)
     src = sources_block(urls, facts)
+    chapters = chapters_block(long_s["scenes"])
+    print("Главы:", chapters or "нет")
     long_id = None
     if not a.dry_run:
         from upload import set_thumbnail, upload
         when = iso(slot)
-        long_id = upload(mp4, long_s["title"], description(long_s, src), long_s.get("tags", []), publish_at=when)
+        long_id = upload(mp4, long_s["title"], description(long_s, src, chapters), long_s.get("tags", []),
+                         publish_at=when)
         print("Длинное видео загружено, выйдет", when or "сразу", ": https://youtu.be/" + long_id)
-        set_thumbnail(long_id, png)
+        if not set_thumbnail(long_id, png):
+            queue_thumb(long_id, png)
         st["videos"].append({"id": long_id, "title": long_s["title"], "date": today.isoformat(), "type": "long",
                              "seconds": round(total)})
         st["history"].append(topic.get("topic") or long_s["title"])

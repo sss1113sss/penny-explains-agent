@@ -107,7 +107,26 @@ def _attach_punct(narr, words):
 
 
 def voice_scenes(scenes, workdir, rate="+6%", fake=False):
-    """Voices every scene, sets start/dur/words on each scene, returns the voice track (numpy)."""
+    """Voices every scene, sets start/dur/words on each scene, returns the voice track (numpy).
+    One voice per video: if Kokoro fails on any scene, the whole video is re-voiced with edge-tts,
+    so a video never mixes two different narrators."""
+    engine = ENGINE
+    if engine == "kokoro" and not fake:
+        try:
+            return _voice_all(scenes, workdir, rate, fake, "kokoro")
+        except KokoroFailed as e:
+            if os.environ.get("REQUIRE_KOKORO") == "1":
+                raise RuntimeError(f"Kokoro не сработал ({repr(e.__cause__)[:150]}), REQUIRE_KOKORO=1 — видео не публикуем") from e
+            print("Kokoro не сработал, вся озвучка этого видео пойдёт запасным голосом edge-tts:", repr(e.__cause__)[:150])
+        engine = "edge"
+    return _voice_all(scenes, workdir, rate, fake, engine)
+
+
+class KokoroFailed(Exception):
+    pass
+
+
+def _voice_all(scenes, workdir, rate, fake, engine):
     os.makedirs(workdir, exist_ok=True)
     parts, t = [], 0.4
     for i, sc in enumerate(scenes):
@@ -115,14 +134,13 @@ def voice_scenes(scenes, workdir, rate="+6%", fake=False):
         if fake:
             pcm, words = _fake_voice(text)
         else:
-            words = None
-            if ENGINE == "kokoro":
+            if engine == "kokoro":
+                path = os.path.join(workdir, f"s{i:03d}.wav")
                 try:
-                    path = os.path.join(workdir, f"s{i:03d}.wav")
                     words = speak_kokoro(text, path)
                 except Exception as e:
-                    print("Kokoro не сработал, запасной голос edge-tts:", repr(e)[:150])
-            if words is None:
+                    raise KokoroFailed() from e
+            else:
                 path = os.path.join(workdir, f"s{i:03d}.mp3")
                 words = speak(text, path, rate)
             pcm = _ffmpeg_to_pcm(path)
