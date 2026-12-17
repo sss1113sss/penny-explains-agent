@@ -3,6 +3,7 @@
 Every run (daily cron) checks whether a new long video is due (every LONG_EVERY_DAYS days).
 If yes: topic -> research -> 8-12 min doodle video + thumbnail -> publish,
 then a 40-55 s Short teaser of the same story, scheduled for the next day.
+Besides that, two standalone Shorts on new topics go out every day (SHORT_HOURS_ET).
 
   python agent/main.py --sample --dry-run --fake-voice   # quick local test, no keys needed
   python agent/main.py --dry-run                         # real script from Gemini, no upload
@@ -212,19 +213,21 @@ def plan(st, now, force=False):
     soon = now + dt.timedelta(minutes=40)
     horizon = now + dt.timedelta(hours=30)
     last_long = _slot_from_state(st, "last_long_slot", "last_long", LONG_HOUR)
-    last_short = _slot_from_state(st, "last_short_slot", "last_short", SHORT_HOUR)
+    # standalone Shorts keep their own pointer, so the long video's teaser never takes their slot
+    last_short = _slot_from_state(st, "last_daily_short_slot", "last_short", SHORT_HOUR)
+    if not st.get("last_daily_short_slot") and st.get("last_short_slot"):
+        last_short = _slot_from_state(st, "last_short_slot", "last_short", SHORT_HOUR)
     every = int(os.environ.get("LONG_EVERY_DAYS", "2"))
     long_after = soon if (force or not last_long) else max(soon, last_long + dt.timedelta(days=every, hours=-6))
     long_slot = next_slot(LONG_HOUR, long_after)
-    short_after = soon if not last_short else max(soon, last_short + dt.timedelta(hours=18))
-    short_slot = next_slot(SHORT_HOUR, short_after)
+    short_after = soon if not last_short else max(soon, last_short + dt.timedelta(minutes=1))
+    short_slot = next_short_slot(short_after)
     if force:
         return "long", long_slot
     options = []
     if long_slot <= horizon:
         options.append((long_slot, "long"))
-    # a long day already gets its teaser Short, so a separate Short is only for other days
-    if short_slot <= horizon and short_slot.astimezone(_ny()).date() != long_slot.astimezone(_ny()).date():
+    if short_slot <= horizon:
         options.append((short_slot, "short"))
     if not options:
         return None, None
@@ -233,7 +236,14 @@ def plan(st, now, force=False):
 
 
 LONG_HOUR = int(os.environ.get("LONG_HOUR_ET", "14"))      # 2 PM New York
-SHORT_HOUR = int(os.environ.get("SHORT_HOUR_ET", "16"))    # 4 PM New York
+# standalone Shorts: two a day, noon and 7 PM New York (the teaser of a long video comes on top)
+SHORT_HOURS = sorted({int(h) for h in os.environ.get("SHORT_HOURS_ET", "12,19").split(",") if h.strip()})
+SHORT_HOUR = SHORT_HOURS[0]
+
+
+def next_short_slot(after):
+    """First standalone-Short slot (any of SHORT_HOURS New York time) not earlier than `after`."""
+    return min(next_slot(h, after) for h in SHORT_HOURS)
 TEASER_HOUR = int(os.environ.get("TEASER_HOUR_ET", "17"))  # 5 PM New York
 
 
@@ -250,8 +260,8 @@ def find_topic(st, offset=0):
 
 
 def daily_short(st, today, a, slot=None):
-    """A standalone Short on its own new topic (days without a long video)."""
-    topic, facts, urls = find_topic(st, offset=3)
+    """A standalone Short on its own new topic (two a day)."""
+    topic, facts, urls = find_topic(st, offset=3 + st.get("short_count", 0))
     short_s = sc_mod.write_short(topic, facts, full_video=False)
     short_s = sc_mod.fact_check(short_s, facts)
     with open(os.path.join(OUT, "script.json"), "w", encoding="utf-8") as f:
@@ -268,6 +278,9 @@ def daily_short(st, today, a, slot=None):
     st["history"].append(topic.get("topic") or short_s["title"])
     st["last_short"] = today.isoformat()
     st["last_short_slot"] = iso(slot) if slot else iso(dt.datetime.now(dt.timezone.utc))
+    if slot:
+        st["last_daily_short_slot"] = iso(slot)
+    st["short_count"] = st.get("short_count", 0) + 1
     save_state(st)
 
 
@@ -279,7 +292,7 @@ def main():
     ap.add_argument("--force", action="store_true", help="make a long video even if not due")
     ap.add_argument("--minutes", type=float, default=float(os.environ.get("LONG_MINUTES", "10")))
     ap.add_argument("--no-short", action="store_true")
-    ap.add_argument("--short", action="store_true", help="make only a Short (next 4 PM New York slot)")
+    ap.add_argument("--short", action="store_true", help="make only a Short (next standalone Short slot)")
     ap.add_argument("--short-now", action="store_true", help="with --short: publish right away")
     a = ap.parse_args()
 
@@ -292,9 +305,9 @@ def main():
     if not (a.sample or a.dry_run):
         retry_thumbs()
     if a.sample or a.dry_run:
-        kind, slot = ("short", next_slot(SHORT_HOUR, now)) if a.short else ("long", next_slot(LONG_HOUR, now))
+        kind, slot = ("short", next_short_slot(now)) if a.short else ("long", next_slot(LONG_HOUR, now))
     elif a.short:
-        kind, slot = "short", next_slot(SHORT_HOUR, now + dt.timedelta(minutes=40))
+        kind, slot = "short", next_short_slot(now + dt.timedelta(minutes=40))
         if a.short_now:
             slot = None
     else:
