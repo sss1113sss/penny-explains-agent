@@ -15,7 +15,8 @@ ENGINE = os.environ.get("TTS_ENGINE", "kokoro")          # kokoro (human-like, f
 KOKORO_VOICE = os.environ.get("KOKORO_VOICE", "am_michael")
 KOKORO_SPEED = float(os.environ.get("KOKORO_SPEED", "1.12"))
 VOICE = os.environ.get("TTS_VOICE", "en-US-AndrewMultilingualNeural")   # edge-tts fallback
-GAP = 0.32          # pause between scenes, seconds
+LEAD_IN = 0.05      # voice starts right away (0.4s of silence caused Shorts swipe-aways)
+GAP = 0.22          # pause between scenes, seconds (Shorts pass an even shorter gap)
 
 
 def _ffmpeg_to_pcm(path):
@@ -106,29 +107,30 @@ def _attach_punct(narr, words):
     return out
 
 
-def voice_scenes(scenes, workdir, rate="+6%", fake=False):
+def voice_scenes(scenes, workdir, rate="+6%", fake=False, gap=None, speed=None):
     """Voices every scene, sets start/dur/words on each scene, returns the voice track (numpy).
     One voice per video: if Kokoro fails on any scene, the whole video is re-voiced with edge-tts,
     so a video never mixes two different narrators."""
+    gap = GAP if gap is None else gap
     engine = ENGINE
     if engine == "kokoro" and not fake:
         try:
-            return _voice_all(scenes, workdir, rate, fake, "kokoro")
+            return _voice_all(scenes, workdir, rate, fake, "kokoro", gap, speed)
         except KokoroFailed as e:
             if os.environ.get("REQUIRE_KOKORO") == "1":
                 raise RuntimeError(f"Kokoro не сработал ({repr(e.__cause__)[:150]}), REQUIRE_KOKORO=1 — видео не публикуем") from e
             print("Kokoro не сработал, вся озвучка этого видео пойдёт запасным голосом edge-tts:", repr(e.__cause__)[:150])
         engine = "edge"
-    return _voice_all(scenes, workdir, rate, fake, engine)
+    return _voice_all(scenes, workdir, rate, fake, engine, gap, speed)
 
 
 class KokoroFailed(Exception):
     pass
 
 
-def _voice_all(scenes, workdir, rate, fake, engine):
+def _voice_all(scenes, workdir, rate, fake, engine, gap, speed):
     os.makedirs(workdir, exist_ok=True)
-    parts, t = [], 0.4
+    parts, t = [], LEAD_IN
     for i, sc in enumerate(scenes):
         text = sc["narration"].strip()
         if fake:
@@ -137,7 +139,7 @@ def _voice_all(scenes, workdir, rate, fake, engine):
             if engine == "kokoro":
                 path = os.path.join(workdir, f"s{i:03d}.wav")
                 try:
-                    words = speak_kokoro(text, path)
+                    words = speak_kokoro(text, path, speed=speed)
                 except Exception as e:
                     raise KokoroFailed() from e
             else:
@@ -145,12 +147,13 @@ def _voice_all(scenes, workdir, rate, fake, engine):
                 words = speak(text, path, rate)
             pcm = _ffmpeg_to_pcm(path)
         dur = len(pcm) / SR
-        sc["start"] = t - (0.4 if i == 0 else GAP * 0.5)
+        sc["start"] = 0.0 if i == 0 else t - gap * 0.5
         sc["words"] = [(w, t + a, t + b) for w, a, b in _attach_punct(text, words)]
         parts.append((t, pcm))
-        t += dur + GAP
-        sc["dur"] = t - sc["start"] - GAP * 0.5
-    total = t + 0.6
+        t += dur + gap
+        sc["dur"] = t - sc["start"] - gap * 0.5
+    tail = 0.25 if gap < 0.2 else 0.5
+    total = t + tail
     scenes[-1]["dur"] = total - scenes[-1]["start"]
     track = np.zeros(int(total * SR) + SR, dtype=np.float32)
     for st, pcm in parts:

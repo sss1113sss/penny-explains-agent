@@ -68,7 +68,9 @@ def sfx_events(scenes):
         elif s["type"] == "versus":
             keys = [(s.get("left") or {}).get("label"), (s.get("right") or {}).get("label")]
         elif s["type"] in ("big_number", "person", "headline"):
-            ev.append((s["start"] + 0.12, "pop"))
+            ev.append((s["start"] + (0.03 if i == 0 else 0.10), "pop"))
+        elif i == 0:
+            ev.append((0.03, "pop"))
         for t in render.cue_times(s, keys) if keys else []:
             ev.append((t, "pop"))
     return ev
@@ -131,7 +133,9 @@ def build_video(script, name, vertical, fake_voice, rate):
     work = os.path.join(OUT, name + "_tts")
     scenes = script["scenes"]
     t0 = time.time()
-    voice = audio.voice_scenes(scenes, work, rate=rate, fake=fake_voice)
+    voice = audio.voice_scenes(scenes, work, rate=rate, fake=fake_voice,
+                               gap=0.14 if vertical else audio.GAP,
+                               speed=audio.KOKORO_SPEED * 1.08 if vertical else None)
     total = len(voice) / audio.SR
     print(f"Озвучка готова: {total:.0f} с ({time.time() - t0:.0f} с)")
     sfx = audio.sfx_track(total, sfx_events(scenes))

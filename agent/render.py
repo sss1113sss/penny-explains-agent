@@ -42,20 +42,20 @@ class Layout:
         self.v = vertical
         self.W, self.H = (1080, 1920) if vertical else (1920, 1080)
         if vertical:
-            self.cx, self.cy = 540, 840          # main stage centre
-            self.stage_w, self.stage_h = 980, 900
-            self.sub_y = 1470                    # Shorts UI covers the bottom ~350px
-            self.sub_size = 54
-            self.cap_y = 250
-            self.cap_size = 76
-            self.penny = (175, 1250, 95)
+            self.cx, self.cy = 540, 810          # main stage centre
+            self.stage_w, self.stage_h = 980, 860
+            self.sub_y = 1350                    # above Shorts bottom title/buttons overlay
+            self.sub_size = 86
+            self.cap_y = 290                     # below Shorts top controls
+            self.cap_size = 92
+            self.penny = (175, 1180, 95)
         else:
             self.cx, self.cy = 960, 520
             self.stage_w, self.stage_h = 1500, 700
-            self.sub_y = 1018
-            self.sub_size = 40
+            self.sub_y = 1012
+            self.sub_size = 44
             self.cap_y = 105
-            self.cap_size = 64
+            self.cap_size = 66
             self.penny = (150, 880, 85)
         self.u = self.stage_h / 700.0           # unit scale
 
@@ -72,8 +72,12 @@ def cue_times(scene, keys):
     n = len(keys)
     out = []
     start, dur = scene["start"], scene["dur"]
+    is_first = scene.get("_i") == 0
     used = -1
     for i, k in enumerate(keys):
+        if is_first and i == 0:
+            out.append(start)                    # hook scene shows its first visual on frame 0
+            continue
         tk = None
         kw = [_norm(x) for x in str(k or "").split() if _norm(x)]
         if kw:
@@ -163,28 +167,33 @@ def draw_icons(ctx, L, sc, t, boil):
 
 def draw_big_number(ctx, L, sc, t, boil):
     num = str(sc.get("number") or "")
-    t0 = cue_times(sc, [sc.get("number")])[0] - 0.2
-    s = pop(t, t0, 0.3)
-    if s is None:
-        return
-    x = clamp((t - t0) / 1.3)
-    txt = count_up(num, x)
-    size = d.fit_text(ctx, num + "0", L.stage_w * 0.92, 210 if not L.v else 170, d.BOLD)
+    is_first = sc.get("_i") == 0
+    if is_first:
+        t0, s, txt = sc["start"], 1.0, num       # show the real hook number on frame 0 (not $0/$1)
+    else:
+        t0 = cue_times(sc, [sc.get("number")])[0] - 0.2
+        s = pop(t, t0, 0.28)
+        if s is None:
+            return
+        txt = count_up(num, clamp((t - t0) / 0.7))
+    max_w = L.stage_w * (0.80 if L.v else 0.90)
+    size = d.fit_text(ctx, num, max_w, 210 if not L.v else 175, d.BOLD)
     ic = sc.get("icon")
-    y = L.cy - (40 if ic else 0)
+    y = L.cy - (20 if ic else 0)
     tw = d.text_size(ctx, num, size, d.BOLD)[0]
-    d.highlight(ctx, L.cx, y + 10, tw + 60, size * 0.75, seed=3, boil=boil)
-    _scaled(ctx, L.cx, y, s, lambda: d.draw_text(ctx, txt, L.cx, y, size, d.INK, d.BOLD))
+    d.highlight(ctx, L.cx, y + 10, tw + 64, size * 0.78, color=_hi_color(sc), seed=3, boil=boil)
+    _scaled(ctx, L.cx, y, s, lambda: d.draw_text(ctx, txt, L.cx, y, size, d.INK, d.BOLD, outline=d.WHITE, ow=10))
     lab = sc.get("label") or ""
-    if lab and t > t0 + 0.5:
-        _label(ctx, lab, L.cx, y + size * 0.75, 60, L.stage_w * 0.9)
+    if lab and (is_first or t > t0 + 0.15):
+        ls = d.fit_text(ctx, lab, max_w, 60 if not L.v else 62)
+        d.draw_text(ctx, lab, L.cx, y + size * 0.78, ls, d.INK, outline=d.WHITE, ow=6)
     if ic:
-        s2 = pop(t, t0 + 0.6)
+        s2 = 1.0 if is_first else pop(t, t0 + 0.25)
         if s2:
-            ix, iy = (L.cx, y - size * 0.95) if L.v else (L.cx + tw / 2 + 120, y - 90)
+            ix, iy = (L.cx, y - size * 0.98) if L.v else (L.cx + tw / 2 + 120, y - 90)
             if not L.v and ix > L.W - 140:
-                ix, iy = L.cx, y - size * 0.95
-            _scaled(ctx, ix, iy, s2, lambda: d.icon(ctx, ic, ix, iy, 85, seed=40, boil=boil))
+                ix, iy = L.cx, y - size * 0.98
+            _scaled(ctx, ix, iy, s2, lambda: d.icon(ctx, ic, ix, iy, 92 if L.v else 85, seed=40, boil=boil))
 
 
 def draw_versus(ctx, L, sc, t, boil):
@@ -260,7 +269,7 @@ def draw_chart(ctx, L, sc, t, boil):
 def draw_person(ctx, L, sc, t, boil):
     pr = sc.get("person") or {}
     t0 = sc["start"] + 0.05
-    s = pop(t, t0, 0.35)
+    s = 1.0 if sc.get("_i") == 0 else pop(t, t0, 0.32)
     if s is None:
         return
     color = {"green": d.GREEN, "red": d.RED, "blue": d.BLUE, "black": d.INK, "purple": d.PURPLE,
@@ -351,7 +360,7 @@ def _lab_left(ctx, text, x, y, size, max_w):
 
 def draw_headline(ctx, L, sc, t, boil):
     t0 = sc["start"] + 0.1
-    s = pop(t, t0, 0.3)
+    s = 1.0 if sc.get("_i") == 0 else pop(t, t0, 0.28)
     if s is None:
         return
     w, h = (1250, 560) if not L.v else (800, 760)
@@ -406,7 +415,7 @@ def draw_narrator(ctx, L, sc, t, boil):
     pn = sc.get("penny") or {}
     ic = sc.get("icon")
     t0 = sc["start"]
-    s = pop(t, t0, 0.3) or 0
+    s = 1.0 if sc.get("_i") == 0 else (pop(t, t0, 0.3) or 0)
     if L.v:
         px, py, size = (L.cx, L.cy + 60, 260) if not ic else (L.cx - 110, L.cy + 170, 190)
     else:
@@ -415,7 +424,7 @@ def draw_narrator(ctx, L, sc, t, boil):
                                             pose=pn.get("pose", "point" if ic else "idle"), seed=1, boil=boil))
     if ic:
         tc = cue_times(sc, [sc.get("icon_cue") or ic])[0]
-        s2 = pop(t, tc)
+        s2 = 1.0 if sc.get("_i") == 0 else pop(t, tc)
         if s2:
             ix, iy = (L.cx + 170, L.cy - 200) if L.v else (L.cx + 330, L.cy - 10)
             _scaled(ctx, ix, iy, s2, lambda: d.icon(ctx, ic, ix, iy, 180 if not L.v else 150, seed=31, boil=boil))
@@ -432,15 +441,15 @@ def draw_caption(ctx, L, sc, t, boil):
     cap = (sc.get("caption") or "").upper()
     if not cap:
         return
-    s = pop(t, sc["start"] + 0.05, 0.3)
+    s = 1.0 if sc.get("_i") == 0 else pop(t, sc["start"] + 0.05, 0.28)
     if s is None:
         return
-    size = d.fit_text(ctx, cap, L.W - 160, L.cap_size, d.BOLD)
+    size = d.fit_text(ctx, cap, L.W - 140, L.cap_size, d.BOLD)
     tw = d.text_size(ctx, cap, size, d.BOLD)[0]
 
     def f():
-        d.highlight(ctx, L.W / 2, L.cap_y + 4, tw + 50, size * 0.95, seed=97, boil=boil)
-        d.draw_text(ctx, cap, L.W / 2, L.cap_y, size, d.INK, d.BOLD)
+        d.highlight(ctx, L.W / 2, L.cap_y + 4, tw + 54, size * 0.96, color=_hi_color(sc), seed=97, boil=boil)
+        d.draw_text(ctx, cap, L.W / 2, L.cap_y, size, d.INK, d.BOLD, outline=d.WHITE, ow=8)
     _scaled(ctx, L.W / 2, L.cap_y, s, f)
 
 
@@ -457,11 +466,28 @@ def build_chunks(words, max_words=6):
 
 
 def draw_subs(ctx, L, chunks, t, ci):
-    """Small subtitles at the bottom; the spoken word gets a yellow underline. ci = cached chunk index."""
+    """Subtitles: bold outlined uppercase for Shorts (readable on mute), clean strip for landscape."""
     while ci < len(chunks) - 1 and t >= chunks[ci + 1][0]:
         ci += 1
     st, en, ws = chunks[ci]
     if t < st - 0.05 or t > en + 0.6:
+        return ci
+    if L.v:
+        texts = [w[0].upper() for w in ws]
+        line = " ".join(texts)
+        size = d.fit_text(ctx, line, L.W - 140, L.sub_size, d.BOLD)
+        ctx.select_font_face(d.BOLD)
+        ctx.set_font_size(size)
+        space = max(ctx.text_extents(" ")[4] * 1.45, size * 0.24)
+        widths = [ctx.text_extents(tx)[4] for tx in texts]
+        total = sum(widths) + space * (len(texts) - 1)
+        x = L.W / 2 - total / 2
+        for w, tx, wd in zip(ws, texts, widths):
+            active = w[1] <= t < w[2] + 0.08
+            col = d.YELLOW if active else d.WHITE
+            ws_sz = size * (1.08 if active else 1.0)
+            d.draw_text(ctx, tx, x + wd / 2, L.sub_y, ws_sz, col, d.BOLD, anchor="center", outline=d.INK, ow=11)
+            x += wd + space
         return ci
     size = L.sub_size
     texts = [w[0] for w in ws]
@@ -508,18 +534,42 @@ def draw_penny_corner(ctx, L, sc, t, boil):
 
 # ------------------------------------------------------------------ frame + video
 
-BG = [(1.0, 0.86, 0.35), (0.62, 0.82, 1.0), (0.62, 0.9, 0.7), (1.0, 0.72, 0.78), (0.8, 0.72, 1.0), (1.0, 0.78, 0.55)]
+BG = [
+    (0.52, 0.76, 1.0),   # crisp sky blue
+    (1.0, 0.62, 0.68),   # coral pink
+    (0.48, 0.86, 0.66),  # fresh mint
+    (0.74, 0.64, 1.0),   # lavender
+    (1.0, 0.72, 0.46),   # warm peach
+    (1.0, 0.84, 0.32),   # sunny yellow
+]
+
+
+def _bg_color(sc):
+    return BG[(sc.get("_i", 0) + sc.get("_bg", 0)) % len(BG)]
+
+
+def _hi_color(sc):
+    """Avoid yellow-on-yellow highlight strips when a scene uses the sunny yellow wash."""
+    r, g, _ = _bg_color(sc)
+    return d.WHITE if (r > 0.95 and g > 0.78) else d.YELLOW
+
+
+def _bg_offset(scenes):
+    """Deterministic per-video palette shift (keeps scene 0 on one of the 4 sharpest non-yellow tints)."""
+    seed_txt = str((scenes[0].get("narration") if scenes else "") or "")
+    return sum((i + 1) * ord(ch) for i, ch in enumerate(seed_txt)) % 4
 
 
 def draw_background(ctx, L, sc, boil):
-    """Every scene gets its own colour wash and a big soft blob, so cuts are obvious and the frame never looks empty."""
+    """Every scene gets its own colour wash and a soft light blob, so cuts pop and highlights stay legible."""
     i = sc.get("_i", 0)
-    col = BG[i % len(BG)]
-    ctx.set_source_rgba(*col, 0.42)
+    col = _bg_color(sc)
+    ctx.set_source_rgba(*col, 0.50)
     ctx.paint()
     p = d.Pen(ctx, L.cx, L.cy, min(L.W, L.H) * 0.42, 500 + i, boil // 2)
     p.wob = 3
-    p.circle(0, 0, 1.0, fill=tuple(min(1, c * 1.08 + 0.08) for c in col), stroke=False, seg=28)
+    blob = tuple(c + (1.0 - c) * 0.48 for c in col)
+    p.circle(0, 0, 1.0, fill=blob, stroke=False, seg=28)
     # a few doodle sparkles in the corners
     for k, (x, y) in enumerate(((0.08, 0.16), (0.92, 0.2), (0.9, 0.78), (0.1, 0.7))):
         q = d.Pen(ctx, L.W * x, L.H * y, 18, 600 + i * 7 + k, boil)
@@ -532,18 +582,19 @@ def draw_frame(ctx, L, sc, t, chunks, ci, boil):
     ctx.paint()
     draw_background(ctx, L, sc, boil)
     local = t - sc["start"]
-    # quick slide-in at the start of a scene, then a noticeable push-in (or pull-out on odd scenes)
-    slide = (1 - ease_in_out(local / 0.22)) * (L.W * 0.1) if local < 0.22 else 0
+    is_first = sc.get("_i", 0) == 0
+    # no slide-in on scene 0 so frame 0 is centered and never clipped off the edge
+    slide = 0 if is_first else ((1 - ease_in_out(local / 0.20)) * (L.W * 0.08) if local < 0.20 else 0)
     k = clamp(local / max(sc["dur"], 0.1))
-    zoom = 1.0 + 0.09 * k if sc.get("_i", 0) % 2 == 0 else 1.09 - 0.09 * k
+    zoom = 1.0 + 0.07 * k if sc.get("_i", 0) % 2 == 0 else 1.07 - 0.07 * k
     shake = 0
-    if sc.get("type") == "big_number" and 0.15 < local < 0.45:
-        shake = math.sin(local * 90) * 8
+    if sc.get("type") == "big_number" and (0.04 < local < 0.28 if is_first else 0.12 < local < 0.40):
+        shake = math.sin(local * 90) * 7
     ctx.save()
     ctx.translate(L.W / 2 + slide + shake, L.H / 2)
     ctx.scale(zoom, zoom)
     ctx.translate(-L.W / 2, -L.H / 2)
-    s = 1.25 if L.v else 1.18          # fill the frame: bigger drawings
+    s = 1.12 if L.v else 1.14          # fill the frame without clipping wide elements during zoom
     ctx.translate(L.cx, L.cy)
     ctx.scale(s, s)
     ctx.translate(-L.cx, -L.cy)
@@ -557,11 +608,13 @@ def draw_frame(ctx, L, sc, t, chunks, ci, boil):
 def render_video(scenes, audio_path, out_path, vertical=False, fps=FPS, watermark=None):
     """scenes: list with start, dur, type... and words [(text, start, end)] in absolute time."""
     L = Layout(vertical)
+    off = _bg_offset(scenes)
     for i, sc in enumerate(scenes):
         sc["_i"] = i
+        sc["_bg"] = off
     total = scenes[-1]["start"] + scenes[-1]["dur"]
     words = [w for sc in scenes for w in (sc.get("words") or [])]
-    chunks = build_chunks(words, 5 if vertical else 7) or [(0, 0, [("", 0, 0)])]
+    chunks = build_chunks(words, 3 if vertical else 7) or [(0, 0, [("", 0, 0)])]
     surf = cairo.ImageSurface(cairo.FORMAT_RGB24, L.W, L.H)
     ctx = cairo.Context(surf)
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", f"{L.W}x{L.H}",
@@ -593,10 +646,12 @@ def render_video(scenes, audio_path, out_path, vertical=False, fps=FPS, watermar
 def still(scenes, t, path, vertical=False):
     """One frame as PNG (for checks)."""
     L = Layout(vertical)
+    off = _bg_offset(scenes)
     for i, sc in enumerate(scenes):
         sc["_i"] = i
+        sc["_bg"] = off
     words = [w for sc in scenes for w in (sc.get("words") or [])]
-    chunks = build_chunks(words, 5 if vertical else 7) or [(0, 0, [("", 0, 0)])]
+    chunks = build_chunks(words, 3 if vertical else 7) or [(0, 0, [("", 0, 0)])]
     si = 0
     while si < len(scenes) - 1 and t >= scenes[si + 1]["start"]:
         si += 1

@@ -301,7 +301,8 @@ Legal care: for any accusation use the exact legal status from the fact sheet (c
 
 {scene_doc}
 
-Change the visual type often (never the same type 2 times in a row) and put a caption on every 3rd scene.
+Change the visual type often (never the same type 2 times in a row; keep narrator scenes rare and always give them an icon).
+Put a caption (2-4 words) on scene 1 and about every 3rd scene — caption must NEVER repeat the same words/number as "number" or "label" (e.g. if number is "$36 billion", caption is "GONE IN 48 HOURS", not "$36 BILLION").
 Spell every name exactly as in the fact sheet. Timeline points must have different years and different labels. Use person scenes for the main characters (keep each character's look the same every time).
 Chapters: put "chapter": "2-5 word chapter title" on scene 1 and on the first scene of each new part of the story
 (5-8 chapters in total, at least 1 minute apart). Chapter titles must create curiosity, e.g. "The $50 million mistake".
@@ -369,49 +370,121 @@ def write_long(topic, facts, minutes=10):
     return data
 
 
-SHORT_PROMPT = """Write a YouTube Shorts script (vertical, 40-55 seconds, {words} words total, {scenes} scenes) for the channel
-"Penny Explains" - doodle videos where Penny, a gold coin, explains money like you're 5.
+SHORT_PROMPT = """Write a high-retention YouTube Shorts script (vertical, 40-50 seconds, {words} words total, {scenes} scenes) for the channel
+"Penny Explains" - witty doodle videos where Penny explains wild money stories to US adults 25-55 in plain English.
 Topic: {title}
 
-FACT SHEET (use ONLY these facts):
+FACT SHEET (use ONLY these facts; never exaggerate numbers):
 {facts}
 
-Rules:
-- Scene 1 is the hook: the most shocking fact in under 10 words. No intro.
-- Then explain it with one kid-level analogy and 2-3 fast "wait, what?" facts.
+Rules (84% of viewers swipe away in the first 2 seconds if the hook is slow):
+- Scene 1 is the scroll-stopping hook: 4-9 words MAX (~2 seconds). Lead with the shocking number or paradox.
+  GOOD: "This man lost $36 billion in two days." / "He blew $150 million on pure chaos."
+  BAD: "Bill Hwang's family office managed..." / "Imagine your piggy bank..." / "Meet..." / "Today..." / "In 2021..."
+- Scene 1 MUST be type "big_number", "versus", "headline", or "person" — NEVER "narrator".
+- Scene 1 MUST have a punchy "caption" (2-4 words) that complements the visual (NEVER repeats "number" or "label").
+- Fast cuts: write {scenes} short scenes, each 5-11 words (never more than 12 words), so the visual changes every 2-3 seconds.
+- Never use the same visual "type" twice in a row. Use "narrator" at most 2 times total (and ALWAYS with an "icon").
+- Smart, sharp, plain English for adults — skip baby talk like "imagine your piggy bank is full of toys". Use one quick, clever everyday analogy only if it hits fast.
+- Pack in 3-4 rapid "wait, what?" facts that escalate.
+- Put a "caption" (2-4 words, never duplicating "number") on every 2nd or 3rd scene.
 - {ending}
-- Legal care: exact legal status for every accusation. {banned}
+- Legal care: exact legal status for every accusation. Check that "title" and "description" use the EXACT numbers from the fact sheet (never round $300 million up to a billion). {banned}
 
 {scene_doc}
-Every scene needs a short narration (5-18 words). Use big_number, person, versus and icons scenes most.
-Also "title" (under 60 characters, curiosity, no hashtags), "description" (1-2 sentences), "tags" (6-10).
+Also "title" (under 60 characters, curiosity, accurate numbers, no hashtags), "description" (1-2 sentences, accurate numbers), "tags" (6-10).
 Return JSON only: {{"title": ..., "description": ..., "tags": [...], "scenes": [...]}}"""
+
+SHORT_FIX_PROMPT = """Fix these exact problems in the YouTube Shorts script below:
+{issues}
+
+Keep ONLY facts from the FACT SHEET (exact numbers, exact legal status). Return the FULL fixed script as JSON only,
+same format (title, description, tags, scenes).
+{banned}
+
+FACT SHEET:
+{facts}
+
+SCRIPT (JSON):
+{script}"""
+
+_BAD_HOOK_STARTS = ("imagine", "meet", "hi", "hello", "hey", "welcome", "today", "have you ever")
+
+
+def _short_issues(data):
+    """Checks the failure modes that caused instant Shorts swipe-aways."""
+    scenes = data.get("scenes") or []
+    issues = []
+    if len(scenes) < 11:
+        issues.append(f"- Too few scenes ({len(scenes)}): split into 13-16 short scenes of 5-11 words each for fast 2-3s cuts.")
+    if scenes:
+        s0 = scenes[0]
+        if s0.get("type") == "narrator":
+            issues.append('- Scene 0 cannot be "narrator": change it to "big_number", "headline", "versus", or "person".')
+        n0 = str(s0.get("narration") or "").strip()
+        if len(n0.split()) > 11:
+            issues.append(f"- Scene 0 hook is too long ({len(n0.split())} words): rewrite as 4-9 punchy words.")
+        low = n0.lower()
+        if any(low.startswith(p + " ") or low.startswith(p + ",") for p in _BAD_HOOK_STARTS) or re.match(r"^in (19|20)\d\d\b", low):
+            issues.append(f'- Scene 0 starts weakly ("{n0[:30]}"): lead straight with the shocking number or paradox.')
+    narr_count = sum(1 for s in scenes if s.get("type") == "narrator")
+    if narr_count > 2:
+        issues.append(f'- Too many "narrator" scenes ({narr_count}): keep at most 2 total (always with an icon) and replace the rest with big_number/icons/person/versus/chart/headline.')
+    if any(scenes[i].get("type") == "narrator" and scenes[i - 1].get("type") == "narrator" for i in range(1, len(scenes))):
+        issues.append('- Two "narrator" scenes appear in a row: never repeat the same visual type consecutively.')
+    return issues
 
 
 def write_short(topic, facts, full_video=False):
-    ending = ("Last scene: say the full story is on the channel, in a natural way (e.g. 'The full story is even crazier. It's on my channel.')."
-              if full_video else "Last scene: a punchy one-line lesson.")
-    prompt = SHORT_PROMPT.format(title=topic["title"], words=125, scenes=9, facts=facts, ending=ending,
+    ending = ("Last scene: punchy teaser that the full story is on the channel (e.g. 'The full collapse is even wilder — it's on my channel.')."
+              if full_video else "Last scene: a sharp, punchy one-line takeaway (4-10 words).")
+    prompt = SHORT_PROMPT.format(title=topic["title"], words=115, scenes=15, facts=facts, ending=ending,
                                  banned=BANNED, scene_doc=SCENE_DOC.format(icons=", ".join(ICONS)))
     data, _ = _gen(prompt, as_json=True, temperature=0.85)
-    return validate(data, min_scenes=5)
+    data = validate(data, min_scenes=5)
+    issues = _short_issues(data)
+    if issues:
+        print("Short доработка:", len(issues), "замечаний")
+        try:
+            fixed, _ = _gen(SHORT_FIX_PROMPT.format(issues="\n".join(issues), banned=BANNED, facts=facts,
+                                                    script=json.dumps(data, ensure_ascii=False)),
+                            as_json=True, temperature=0.6)
+            if isinstance(fixed, dict):
+                for k in ("title", "description", "tags"):
+                    if not fixed.get(k) and data.get(k):
+                        fixed[k] = data[k]
+            fixed = validate(fixed, min_scenes=5)
+            if len(_short_issues(fixed)) < len(issues):
+                data = fixed
+                print("Short улучшен, осталось замечаний:", len(_short_issues(data)))
+        except Exception as e:
+            print("Short доработка не удалась:", repr(e)[:150])
+    return data
 
 
 # ------------------------------------------------------------------ 4. fact check
 
-CHECK_PROMPT = """You are a strict fact checker for a YouTube channel. Compare every scene's narration and on-screen text
-with the FACT SHEET. Find statements that are not supported by it, wrong numbers or dates, or accusations stated
-more strongly than the legal status allows (e.g. "fraudster" when only charged).
+CHECK_PROMPT = """You are a strict fact checker for a YouTube channel. Compare the TITLE, DESCRIPTION, THUMB_TEXT,
+and every scene's narration and on-screen text with the FACT SHEET.
+Find statements not supported by it, wrong or exaggerated numbers/dates (e.g. saying "billion" when the fact sheet says "$300 million"),
+or accusations stated more strongly than the legal status allows (e.g. "fraudster" when only charged).
 Also fix any sentence that uses AI-sounding patterns ("not X but Y", dramatic fragments, words like delve or crucial).
 
 FACT SHEET:
 {facts}
 
+METADATA:
+TITLE: {title}
+DESCRIPTION: {description}
+THUMB_TEXT: {thumb_text}
+
 SCRIPT (index: narration | on-screen text):
 {lines}
 
-Return JSON only: a list of fixes [{{"i": index, "narration": "corrected narration", "text_fix": {{"field": "new value"}} }}].
-Return [] if everything is fine. Keep fixes minimal, same length and tone."""
+Return JSON only:
+{{"meta": {{"title": "only if wrong", "description": "only if wrong", "thumb_text": "only if wrong"}},
+  "fixes": [{{"i": index, "narration": "corrected narration", "text_fix": {{"field": "new value"}} }}]}}
+Omit meta keys that are fine, and return "fixes": [] if all scenes are fine. Keep fixes minimal, same length and tone."""
 
 
 def _screen_text(sc):
@@ -429,9 +502,21 @@ def _screen_text(sc):
 def fact_check(script, facts):
     lines = "\n".join(f"{i}: {sc['narration']} | {_screen_text(sc)}" for i, sc in enumerate(script["scenes"]))
     try:
-        fixes, _ = _gen(CHECK_PROMPT.format(facts=facts, lines=lines), as_json=True, temperature=0.2)
-        if isinstance(fixes, dict):
-            fixes = fixes.get("fixes", [])
+        res, _ = _gen(CHECK_PROMPT.format(
+            facts=facts,
+            title=script.get("title", ""),
+            description=script.get("description", ""),
+            thumb_text=script.get("thumb_text", ""),
+            lines=lines,
+        ), as_json=True, temperature=0.2)
+        meta = res.get("meta") if isinstance(res, dict) else None
+        fixes = res.get("fixes", []) if isinstance(res, dict) else res
+        if isinstance(meta, dict):
+            for k, lim in (("title", 95), ("description", 600), ("thumb_text", 40)):
+                v = meta.get(k)
+                if isinstance(v, str) and v.strip() and k in script and script.get(k) != v.strip():
+                    script[k] = v.strip()[:lim]
+                    print(f"Проверка фактов: исправлен {k} → {script[k][:80]}")
         n = 0
         for fx in fixes or []:
             i = int(fx.get("i", -1))
@@ -464,6 +549,23 @@ def _icon(name):
     if n in ICONS:
         return n
     return ICON_ALIASES.get(n, "question")
+
+
+def _norm_key(s):
+    return re.sub(r"[^a-z0-9]", "", str(s or "").lower())
+
+
+def _upgrade_narrator(sc):
+    """Turn a repetitive/opening bare narrator scene into a richer visual when metadata allows."""
+    if sc.get("icon"):
+        sc["type"] = "icons"
+        sc["icons"] = [sc["icon"]]
+        sc["labels"] = [sc["caption"]] if sc.get("caption") else []
+        return
+    if sc.get("caption"):
+        sc["type"] = "headline"
+        sc["source"] = "THE DAILY COIN"
+        sc["headline"] = sc.pop("caption")
 
 
 def validate(data, min_scenes=5):
@@ -504,6 +606,14 @@ def validate(data, min_scenes=5):
             sc["type"] = "narrator"
         if sc["type"] == "person" and not isinstance(sc.get("person"), dict):
             sc["person"] = {"name": "", "emotion": "neutral", "pose": "idle"}
+        # Avoid showing the exact same text in both top caption and big_number/label
+        if sc["type"] == "big_number" and sc.get("caption"):
+            ck = _norm_key(sc["caption"])
+            if ck and ck in (_norm_key(sc.get("number")), _norm_key(sc.get("label"))):
+                sc.pop("caption", None)
+        # Never open on bare narrator or stack narrator scenes back to back when we can upgrade them
+        if sc["type"] == "narrator" and (not scenes or scenes[-1].get("type") == "narrator"):
+            _upgrade_narrator(sc)
         scenes.append(sc)
     if len(scenes) < min_scenes:
         raise ValueError(f"слишком мало сцен: {len(scenes)}")
