@@ -196,13 +196,55 @@ def music_track(total, music_dir):
     files = sorted(glob.glob(os.path.join(music_dir, "*.mp3")) + glob.glob(os.path.join(music_dir, "*.m4a")))
     if not files:
         return None
-    pcm = _ffmpeg_to_pcm(random.choice(files))
-    if len(pcm) == 0:
+    random.shuffle(files)
+    pcm, chosen = None, None
+    for path in files:
+        try:
+            cand = _ffmpeg_to_pcm(path)
+            if len(cand) > 0:
+                pcm, chosen = cand, path
+                break
+        except Exception as e:
+            print("Музыка не прочиталась, пропускаю:", os.path.basename(path), repr(e)[:120])
+    if pcm is None:
         return None
-    reps = int(math.ceil(total * SR / len(pcm)))
-    m = np.tile(pcm, reps)[:int(total * SR)]
-    fade = int(2 * SR)
-    m[-fade:] *= np.linspace(1, 0, fade)
+    print("Музыка:", os.path.basename(chosen))
+    target = int(total * SR)
+    if target <= 0:
+        return np.zeros(0, dtype=np.float32)
+    nz = np.flatnonzero(np.abs(pcm) > 0.002)     # trim dead digital silence at start/end
+    if len(nz) > SR:
+        pcm = pcm[nz[0]:nz[-1] + 1]
+    rms = float(np.sqrt(np.mean(pcm * pcm)))
+    peak = float(np.max(np.abs(pcm)))
+    if rms > 1e-4 and peak > 1e-4:               # keep all tracks at a consistent level under the voice
+        pcm = (pcm * min(0.20 / rms, 0.98 / peak)).astype(np.float32)
+    if len(pcm) >= target:
+        m = pcm[:target].copy()
+    else:
+        cf = min(int(2 * SR), len(pcm) // 4)
+        step = len(pcm) - cf
+        fade_in = np.linspace(0.0, 1.0, cf, dtype=np.float32)
+        fade_out = 1.0 - fade_in
+        m = np.zeros(target, dtype=np.float32)
+        pos = 0
+        while pos < target:
+            chunk = pcm[:min(len(pcm), target - pos)]
+            clen = len(chunk)
+            if pos > 0 and cf > 0:
+                ov = min(cf, clen)
+                m[pos:pos + ov] = m[pos:pos + ov] * fade_out[:ov] + chunk[:ov] * fade_in[:ov]
+                if clen > ov:
+                    m[pos + ov:pos + clen] = chunk[ov:]
+            else:
+                m[pos:pos + clen] = chunk
+            pos += step
+    fi = min(int(0.05 * SR), len(m))
+    if fi:
+        m[:fi] *= np.linspace(0.0, 1.0, fi, dtype=np.float32)
+    fo = min(int(2 * SR), len(m))
+    if fo:
+        m[-fo:] *= np.linspace(1.0, 0.0, fo, dtype=np.float32)
     return m
 
 
