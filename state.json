@@ -5,7 +5,8 @@
   "The Collapse of Archegos Capital Management",
   "The Lou Pearlman Ponzi scheme",
   "Tupperware",
-  "The National Debt"
+  "The National Debt",
+  "Curtis Jackson (50 Cent)"
  ],
  "videos": [
   {
@@ -64,13 +65,20 @@
    "title": "Who Does America Owe $40 Trillion?",
    "date": "2026-12-17",
    "type": "short"
+  },
+  {
+   "id": "UEY-cwJ8l8I",
+   "title": "How 50 Cent Blew $100 Million",
+   "date": "2026-12-17",
+   "type": "short"
   }
  ],
  "last_long": "2026-12-17",
  "count": 3,
  "last_run_at": "2026-12-16T06:34:52.878678+00:00",
  "last_short": "2026-12-17",
- "last_short_slot": "2026-12-18T22:00:00Z",
+ "last_short_slot": "2026-12-18T00:00:00Z",
  "last_long_slot": "2026-12-18T19:00:00Z",
- "short_count": 1
+ "short_count": 2,
+ "last_daily_short_slot": "2026-12-18T00:00:00Z"
 }
