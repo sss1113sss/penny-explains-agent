@@ -61,17 +61,22 @@ def _models(client):
     return out[:5]
 
 
+_dead_models = set()
+
+
 def _gen(prompt, as_json=False, search=False, temperature=0.8):
     """Returns (text_or_json, source_urls)."""
     import time
     client = _client()
     last = None
-    models = _models(client)
-    for round_ in range(3):               # all models overloaded (503) happens often: wait and go again
+    models = [m for m in _models(client) if m not in _dead_models]
+    for round_ in range(3):               # all models overloaded (503/429) happens often: wait and go again
         if round_:
             print(f"Все модели Gemini заняты, жду {30 * round_} с и пробую снова")
             time.sleep(30 * round_)
-        for model in models:
+        for model in list(models):
+            if model in _dead_models:
+                continue
             for _ in range(2):
                 try:
                     return _gen_once(client, model, prompt, as_json, search, temperature)
@@ -79,10 +84,11 @@ def _gen(prompt, as_json=False, search=False, temperature=0.8):
                     last = e
                     print("Gemini", model, "повтор:", repr(e)[:160])
                     msg = repr(e)
-                    if any(x in msg for x in ("404", "NOT_FOUND", "503", "UNAVAILABLE")):
-                        break                 # model missing or overloaded: try the next one at once
-                    if "429" in msg:
-                        time.sleep(8)
+                    if "404" in msg or "NOT_FOUND" in msg:
+                        _dead_models.add(model)
+                        break                 # model missing: skip for the rest of this run
+                    if any(x in msg for x in ("429", "RESOURCE_EXHAUSTED", "503", "UNAVAILABLE")):
+                        break                 # overloaded or quota-limited: try the next model right away
     raise RuntimeError(f"Gemini недоступен: {last}")
 
 
@@ -338,12 +344,24 @@ def _words(data):
     return sum(len(str(s.get("narration", "")).split()) for s in data.get("scenes") or [])
 
 
+def _gen_script(prompt, temperature=0.85, min_scenes=5):
+    last = None
+    for attempt in range(3):
+        raw, _ = _gen(prompt, as_json=True, temperature=temperature)
+        try:
+            return validate(raw, min_scenes=min_scenes)
+        except ValueError as e:
+            last = e
+            shape = list(raw.keys())[:8] if isinstance(raw, dict) else f"{type(raw).__name__}[{len(raw) if hasattr(raw, '__len__') else ''}]"
+            print(f"Пустой/короткий ответ Gemini (попытка {attempt + 1}/3): {e}, структура: {shape}")
+    raise last
+
+
 def write_long(topic, facts, minutes=10):
-    words = int(minutes * 130)                   # actual pace with 0.32s scene gaps is ~116-130 words/min
+    words = int(minutes * 130)                   # actual pace with scene gaps is ~116-130 words/min
     prompt = LONG_PROMPT.format(title=topic["title"], words=words, minutes=minutes, scenes=int(words / 13),
                                 facts=facts, banned=BANNED, scene_doc=SCENE_DOC.format(icons=", ".join(ICONS)))
-    data, _ = _gen(prompt, as_json=True, temperature=0.85)
-    data = validate(data, min_scenes=25)
+    data = _gen_script(prompt, temperature=0.85, min_scenes=25)
     for _ in range(2):                           # Gemini tends to stop at ~half the requested length
         have = _words(data)
         print(f"Длина сценария: {have} слов из {words}")
@@ -440,8 +458,7 @@ def write_short(topic, facts, full_video=False):
               if full_video else "Last scene: a sharp, punchy one-line takeaway (4-10 words).")
     prompt = SHORT_PROMPT.format(title=topic["title"], words=115, scenes=15, facts=facts, ending=ending,
                                  banned=BANNED, scene_doc=SCENE_DOC.format(icons=", ".join(ICONS)))
-    data, _ = _gen(prompt, as_json=True, temperature=0.85)
-    data = validate(data, min_scenes=5)
+    data = _gen_script(prompt, temperature=0.85, min_scenes=5)
     issues = _short_issues(data)
     if issues:
         print("Short доработка:", len(issues), "замечаний")
@@ -570,7 +587,13 @@ def _upgrade_narrator(sc):
 
 def validate(data, min_scenes=5):
     if isinstance(data, list):
-        data = {"scenes": data}
+        data = data[0] if (len(data) == 1 and isinstance(data[0], dict) and "scenes" in data[0]) else {"scenes": data}
+    if not isinstance(data, dict):
+        data = {"scenes": []}
+    for wrap_key in ("script", "short", "video", "long", "data"):
+        if not data.get("scenes") and isinstance(data.get(wrap_key), dict) and data[wrap_key].get("scenes"):
+            data = data[wrap_key]
+            break
     scenes = []
     for sc in data.get("scenes") or []:
         if not isinstance(sc, dict) or not str(sc.get("narration", "")).strip():
