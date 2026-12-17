@@ -23,6 +23,10 @@ CATEGORIES = [
     "a famous financial crash, bubble or collapse from history",
     "an everyday money mystery that confuses adults (why something costs what it costs, hidden fees, how a system works)",
     "a famous con artist or Ponzi scheme and how it fooled smart people",
+    # the biggest "explained like you're 5" hits right now are big money questions people hear in the news
+    # (e.g. "Who does America owe $40 trillion?" got over a million views on a small channel)
+    "a big money question people hear about in the news (the national debt, inflation, tariffs, house prices, "
+    "interest rates, the stock market, the Fed), turned into a simple question title with the latest real numbers",
 ]
 
 BANNED = """Write like a sharp human YouTuber, not like an AI. Never use these patterns:
@@ -133,6 +137,8 @@ instantly clickable hook (a famous brand, product or person everyone knows, plus
 Avoid anything already covered: {history}.
 Also avoid these, other channels covered them recently: {crowded}.
 Avoid topics where the facts are still only rumors. No medical or political-party topics.
+If the category is a money question from the news, the topic is the question itself (no villain needed),
+the title is the question ("Who Does America Owe $40 Trillion? Explained Like You're 5"), stay neutral, no party politics.
 
 Reply with JSON only: {{"topic": "...", "title": "... Explained Like You're 5", "angle": "one sentence: the hook / surprise",
 "search": "3-5 word YouTube search query for this story",
@@ -596,6 +602,12 @@ def validate(data, min_scenes=5):
             break
     scenes = []
     for sc in data.get("scenes") or []:
+        if isinstance(sc, dict) and not str(sc.get("narration", "")).strip():
+            # Gemini sometimes renames the field; accept the common variants instead of dropping the scene
+            for alt in ("voiceover", "voice_over", "voice", "speech", "line"):
+                if isinstance(sc.get(alt), str) and sc[alt].strip():
+                    sc["narration"] = sc[alt]
+                    break
         if not isinstance(sc, dict) or not str(sc.get("narration", "")).strip():
             continue
         sc["narration"] = re.sub(r"\s+", " ", re.sub(r"\s*[—–]\s*", ", ", str(sc["narration"]))).strip()

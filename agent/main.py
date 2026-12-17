@@ -18,6 +18,7 @@ from urllib.parse import urlparse
 
 sys.path.insert(0, os.path.dirname(__file__))
 
+import anim  # noqa: E402
 import audio  # noqa: E402
 import render  # noqa: E402
 import script as sc_mod  # noqa: E402
@@ -141,6 +142,10 @@ def build_video(script, name, vertical, fake_voice, rate):
     sfx = audio.sfx_track(total, sfx_events(scenes))
     music = audio.music_track(total, os.path.join(ROOT, "assets", "music"))
     wav = audio.mix(voice, sfx, music, os.path.join(OUT, name + ".wav"))
+    if os.environ.get("ANIM_ENGINE") or not os.environ.get("SAMPLE_RUN"):
+        anim.design(scenes, vertical=vertical)
+        with open(os.path.join(OUT, name + "_anim.json"), "w", encoding="utf-8") as f:
+            json.dump([{"i": i, "anim": sc["anim"]} for i, sc in enumerate(scenes) if sc.get("anim")], f, indent=1)
     mp4 = os.path.join(OUT, name + ".mp4")
     t0 = time.time()
     render.render_video(scenes, wav, mp4, vertical=vertical)
@@ -303,6 +308,7 @@ def main():
 
     # ---------- script
     if a.sample:
+        os.environ["SAMPLE_RUN"] = "1"
         from sample import SAMPLE
         long_s = json.loads(json.dumps(SAMPLE))
         short_s = json.loads(json.dumps(SAMPLE))
@@ -322,9 +328,15 @@ def main():
             raise RuntimeError("Не удалось подобрать тему с источниками")
         long_s = sc_mod.write_long(topic, facts, a.minutes)
         long_s = sc_mod.fact_check(long_s, facts)
-        short_s = None if a.no_short else sc_mod.write_short(topic, facts, full_video=True)
-        if short_s:
-            short_s = sc_mod.fact_check(short_s, facts)
+        short_s = None
+        if not a.no_short:
+            # the teaser Short is a bonus: if Gemini fails on it, the long video still goes out
+            try:
+                short_s = sc_mod.write_short(topic, facts, full_video=True)
+                short_s = sc_mod.fact_check(short_s, facts)
+            except Exception as e:
+                print("Short-тизер не получился, публикую только длинное видео:", repr(e)[:200])
+                short_s = None
     with open(os.path.join(OUT, "script.json"), "w", encoding="utf-8") as f:
         json.dump({"topic": topic, "facts": facts, "long": long_s, "short": short_s}, f, ensure_ascii=False, indent=1)
     words = sum(len(s["narration"].split()) for s in long_s["scenes"])
