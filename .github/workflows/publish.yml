@@ -3,12 +3,15 @@ name: Penny Explains video
 on:
   schedule:
     # Videos are made in the US morning and scheduled on YouTube for the US peak:
-    # long video 2 PM New York, Short 4 PM, teaser Short 5 PM (times set in agent/main.py).
-    # 13:13 UTC = 8:13 AM New York (winter) = 18:13 Tashkent. Two backup runs in case GitHub skips one;
-    # every video goes into the next free peak slot, so late or extra runs are harmless.
+    # two standalone Shorts at noon and 7 PM New York, and every LONG_EVERY_DAYS days a long video
+    # at 2 PM plus its teaser Short at 5 PM (times set in agent/main.py).
+    # Each run makes one video (a long video together with its teaser). 13:13 UTC = 8:13 AM New York
+    # (winter) = 18:13 Samarkand. Four runs for up to three videos a day, so one skipped run is covered;
+    # every video goes into the next free slot, so late or extra runs are harmless.
     - cron: "13 13 * * *"
     - cron: "43 14 * * *"
     - cron: "17 16 * * *"
+    - cron: "47 17 * * *"
   workflow_dispatch:
     inputs:
       force:
@@ -73,6 +76,7 @@ jobs:
           YT_PRIVACY: ${{ vars.YT_PRIVACY || 'public' }}
           LONG_EVERY_DAYS: ${{ vars.LONG_EVERY_DAYS || '2' }}
           LONG_MINUTES: ${{ vars.LONG_MINUTES || '10' }}
+          SHORT_HOURS_ET: ${{ vars.SHORT_HOURS_ET || '12,19' }}
           TTS_ENGINE: ${{ vars.TTS_ENGINE || 'kokoro' }}
           KOKORO_VOICE: ${{ vars.KOKORO_VOICE || 'am_michael' }}
           KOKORO_SPEED: ${{ vars.KOKORO_SPEED || '1.05' }}
