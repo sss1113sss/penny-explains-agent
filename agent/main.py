@@ -263,15 +263,19 @@ def daily_short(st, today, a, slot=None):
     topic, facts, urls = find_topic(st, offset=3 + st.get("short_count", 0))
     short_s = sc_mod.write_short(topic, facts, full_video=False)
     short_s = sc_mod.fact_check(short_s, facts)
+    desc = description(short_s, sources_block(urls, facts))
     with open(os.path.join(OUT, "script.json"), "w", encoding="utf-8") as f:
         json.dump({"topic": topic, "facts": facts, "short": short_s}, f, ensure_ascii=False, indent=1)
+    # everything needed to publish exactly this Short later (--upload-saved), after a person has looked at it
+    with open(os.path.join(OUT, "short_upload.json"), "w", encoding="utf-8") as f:
+        json.dump({"topic": topic.get("topic") or short_s["title"], "title": short_s["title"], "description": desc,
+                   "tags": short_s.get("tags", [])}, f, ensure_ascii=False, indent=1)
     smp4, stotal = build_video(short_s, "short", True, a.fake_voice, rate=os.environ.get("TTS_RATE_SHORT", "+10%"))
     if a.dry_run:
         return
     from upload import upload
     when = iso(slot) if slot else None
-    sid = upload(smp4, short_s["title"], description(short_s, sources_block(urls, facts)), short_s.get("tags", []),
-                 publish_at=when)
+    sid = upload(smp4, short_s["title"], desc, short_s.get("tags", []), publish_at=when)
     print("Short загружен, выйдет", when or "сразу", ": https://youtube.com/shorts/" + sid)
     st["videos"].append({"id": sid, "title": short_s["title"], "date": today.isoformat(), "type": "short"})
     st["history"].append(topic.get("topic") or short_s["title"])
@@ -281,6 +285,20 @@ def daily_short(st, today, a, slot=None):
         st["last_daily_short_slot"] = iso(slot)
     st["short_count"] = st.get("short_count", 0) + 1
     save_state(st)
+
+
+def upload_saved(st, today):
+    """Publish right away the Short that a test run (--short --dry-run) saved in out/."""
+    with open(os.path.join(OUT, "short_upload.json"), encoding="utf-8") as f:
+        u = json.load(f)
+    from upload import upload
+    sid = upload(os.path.join(OUT, "short.mp4"), u["title"], u["description"], u.get("tags", []))
+    print("Сохранённый Short опубликован: https://youtube.com/shorts/" + sid)
+    st["videos"].append({"id": sid, "title": u["title"], "date": today.isoformat(), "type": "short"})
+    st["history"].append(u["topic"])
+    st["short_count"] = st.get("short_count", 0) + 1
+    st["last_short"] = today.isoformat()
+    save_state(st)        # the standalone-Short schedule (last_daily_short_slot) is left as it is
 
 
 def main():
@@ -293,12 +311,15 @@ def main():
     ap.add_argument("--no-short", action="store_true")
     ap.add_argument("--short", action="store_true", help="make only a Short (next standalone Short slot)")
     ap.add_argument("--short-now", action="store_true", help="with --short: publish right away")
+    ap.add_argument("--upload-saved", action="store_true", help="publish now the Short a test run left in out/")
     a = ap.parse_args()
 
     os.makedirs(OUT, exist_ok=True)
     install_fonts()
     st = load_state()
     today = dt.date.today()
+    if a.upload_saved:
+        return upload_saved(st, today)
     every = int(os.environ.get("LONG_EVERY_DAYS", "2"))
     now = dt.datetime.now(dt.timezone.utc)
     if not (a.sample or a.dry_run):
