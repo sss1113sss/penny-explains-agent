@@ -214,9 +214,8 @@ def plan(st, now, force=False):
     horizon = now + dt.timedelta(hours=30)
     last_long = _slot_from_state(st, "last_long_slot", "last_long", LONG_HOUR)
     # standalone Shorts keep their own pointer, so the long video's teaser never takes their slot
-    last_short = _slot_from_state(st, "last_daily_short_slot", "last_short", SHORT_HOUR)
-    if not st.get("last_daily_short_slot") and st.get("last_short_slot"):
-        last_short = _slot_from_state(st, "last_short_slot", "last_short", SHORT_HOUR)
+    # (older state files have no such pointer: then the next free Short slot is simply the earliest one)
+    last_short = _slot_from_state(st, "last_daily_short_slot", "_none", SHORT_HOUR)
     every = int(os.environ.get("LONG_EVERY_DAYS", "2"))
     long_after = soon if (force or not last_long) else max(soon, last_long + dt.timedelta(days=every, hours=-6))
     long_slot = next_slot(LONG_HOUR, long_after)
