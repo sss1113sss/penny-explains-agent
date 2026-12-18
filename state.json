@@ -6,7 +6,8 @@
   "The Lou Pearlman Ponzi scheme",
   "Tupperware",
   "The National Debt",
-  "Curtis Jackson (50 Cent)"
+  "Curtis Jackson (50 Cent)",
+  "Wells Fargo account fraud scandal"
  ],
  "videos": [
   {
@@ -71,14 +72,20 @@
    "title": "How 50 Cent Blew $100 Million",
    "date": "2026-12-17",
    "type": "short"
+  },
+  {
+   "id": "QNADjJD1zfY",
+   "title": "How Wells Fargo Opened 3.5 Million Fake Accounts",
+   "date": "2026-12-18",
+   "type": "short"
   }
  ],
  "last_long": "2026-12-17",
  "count": 3,
  "last_run_at": "2026-12-16T06:34:52.878678+00:00",
- "last_short": "2026-12-17",
- "last_short_slot": "2026-12-18T00:00:00Z",
+ "last_short": "2026-12-18",
+ "last_short_slot": "2026-12-19T00:00:00Z",
  "last_long_slot": "2026-12-18T19:00:00Z",
- "short_count": 2,
- "last_daily_short_slot": "2026-12-18T00:00:00Z"
+ "short_count": 3,
+ "last_daily_short_slot": "2026-12-19T00:00:00Z"
 }
