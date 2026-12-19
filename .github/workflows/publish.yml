@@ -101,7 +101,7 @@ jobs:
           ANIM_ENGINE: ${{ vars.ANIM_ENGINE || 'auto' }}
           VISUAL_STYLE: ${{ vars.VISUAL_STYLE || 'cartoon' }}
           ANIM_SCENES: ${{ vars.ANIM_SCENES || '14' }}
-          ANIM_SCENES_SHORT: ${{ vars.ANIM_SCENES_SHORT || '4' }}
+          ANIM_SCENES_SHORT: ${{ vars.ANIM_SCENES_SHORT || '3' }}
           PYTHONUNBUFFERED: "1"
         run: python agent/main.py ${{ inputs.force && '--force' || '' }} ${{ inputs.short && '--short --short-now' || '' }} ${{ inputs.dry_run && '--dry-run' || '' }}
 

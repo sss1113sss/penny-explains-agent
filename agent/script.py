@@ -553,7 +553,7 @@ Use this structure (it is the structure of money Shorts with 2-18M views):
    the viewer doesn't know yet, or a definition.
 2. SETUP, scenes 2-4: the problem or the rules everyone followed. Concrete people, places, numbers.
 3. THE STRANGE PART, scenes 5-7: what someone did that made no sense, then ONE scene that is a direct question
-   the viewer now wants answered ("So why would a company pay people to... ?"). That question scene ends with "?".
+   the viewer now wants answered, in your own words about THIS story. That question scene ends with "?".
 4. PAYOFF, scenes 8-12: the clever mechanism or the shocking answer, with the real number shown on screen.
 5. PUNCHLINE, last scene (5-12 words): a funny or sharp last line that lands the point. Never a moral lecture,
    never "subscribe", never "and that's how...".
@@ -562,7 +562,8 @@ It is ONE story about ONE thing: every scene follows from the one before it, lik
 facts. A 12-year-old hearing it once must follow it: no jargon (excise, demonetized, fractional, liquidity...)
 unless you say it in plain words. Concrete beats abstract: a person, a place, a thing, a number.
 Before the scenes, write the "beats" (one plain sentence each) and build the scenes from them.
-Every scene = ONE spoken sentence of 4-14 words, so the picture changes every 2-3 seconds.
+Every scene = ONE spoken sentence of 4-11 words (never more), so the picture changes every 2-3 seconds.
+Count the words: the whole narration must stay under {max_words} words.
 Show what is happening: use "person" scenes for the people in the story (same name and look every time), with a
 short "bubble" for what they say, and big_number / versus / icons / headline / chart for the numbers and objects.
 Scene 1 MUST be "person", "big_number", "versus" or "headline", never "narrator". Use "narrator" (Penny) at most
@@ -678,7 +679,7 @@ def write_short_v2(topic, facts, full_video=False):
     ending = ("The very last scene, after the punchline idea, may say in under 10 words that the full story is on the "
               "channel." if full_video else "")
     prompt = SHORT_PROMPT_V2.format(title=topic.get("title", ""), angle=topic.get("angle", ""), words=words,
-                                    scenes=14, seconds=55, facts=facts, ending=ending, banned=BANNED,
+                                    max_words=int(words * 1.1), scenes=14, seconds=55, facts=facts, ending=ending, banned=BANNED,
                                     scene_doc=SCENE_DOC.format(icons=", ".join(ICONS)))
     data = _gen_script(prompt, temperature=0.85, min_scenes=8)
     for round_ in range(2):

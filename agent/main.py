@@ -140,6 +140,15 @@ def build_video(script, name, vertical, fake_voice, rate, facts=None):
                                speed=audio.KOKORO_SPEED * 1.08 if vertical else None)
     total = len(voice) / audio.SR
     print(f"Озвучка готова: {total:.0f} с ({time.time() - t0:.0f} с)")
+    limit = float(os.environ.get("SHORT_MAX_SECONDS", "58"))
+    if vertical and total > limit and not fake_voice:
+        # the script came out too long: voice it once more a little faster instead of losing the end
+        k = min(1.22, total / (limit - 2))
+        print(f"Short {total:.0f} с > {limit:.0f} с: озвучиваю заново в {k:.2f} раза быстрее")
+        voice = audio.voice_scenes(scenes, work + "2", rate=rate, fake=fake_voice, gap=0.12,
+                                   speed=audio.KOKORO_SPEED * 1.08 * k)
+        total = len(voice) / audio.SR
+        print(f"Озвучка готова: {total:.0f} с")
     sfx = audio.sfx_track(total, sfx_events(scenes))
     music = audio.music_track(total, os.path.join(ROOT, "assets", "music"))
     wav = audio.mix(voice, sfx, music, os.path.join(OUT, name + ".wav"))
