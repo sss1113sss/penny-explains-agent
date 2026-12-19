@@ -131,7 +131,7 @@ def retry_thumbs():
             break                        # same reason for all of them, no need to hammer the API
 
 
-def build_video(script, name, vertical, fake_voice, rate):
+def build_video(script, name, vertical, fake_voice, rate, facts=None):
     work = os.path.join(OUT, name + "_tts")
     scenes = script["scenes"]
     t0 = time.time()
@@ -140,11 +140,25 @@ def build_video(script, name, vertical, fake_voice, rate):
                                speed=audio.KOKORO_SPEED * 1.08 if vertical else None)
     total = len(voice) / audio.SR
     print(f"Озвучка готова: {total:.0f} с ({time.time() - t0:.0f} с)")
+    limit = float(os.environ.get("SHORT_MAX_SECONDS", "58"))
+    if vertical and total > limit and not fake_voice:
+        # the script came out too long: voice it once more a little faster instead of losing the end
+        k = min(1.22, total / (limit - 2))
+        print(f"Short {total:.0f} с > {limit:.0f} с: озвучиваю заново в {k:.2f} раза быстрее")
+        voice = audio.voice_scenes(scenes, work + "2", rate=rate, fake=fake_voice, gap=0.12,
+                                   speed=audio.KOKORO_SPEED * 1.08 * k)
+        total = len(voice) / audio.SR
+        print(f"Озвучка готова: {total:.0f} с")
     sfx = audio.sfx_track(total, sfx_events(scenes))
     music = audio.music_track(total, os.path.join(ROOT, "assets", "music"))
     wav = audio.mix(voice, sfx, music, os.path.join(OUT, name + ".wav"))
     if os.environ.get("ANIM_ENGINE") or not os.environ.get("SAMPLE_RUN"):
         anim.design(scenes, vertical=vertical)
+    if facts:
+        removed = sc_mod.strip_unsupported_numbers(scenes, facts)
+        if removed:
+            print("Убрано текстов с числами не из фактов:", removed)
+    if os.environ.get("ANIM_ENGINE") or not os.environ.get("SAMPLE_RUN"):
         with open(os.path.join(OUT, name + "_anim.json"), "w", encoding="utf-8") as f:
             json.dump([{"i": i, "anim": sc["anim"]} for i, sc in enumerate(scenes) if sc.get("anim")], f, indent=1)
     mp4 = os.path.join(OUT, name + ".mp4")
@@ -170,7 +184,9 @@ def description(script, src, extra=""):
         parts.append(extra)
     if src:
         parts.append(src)
-    parts.append("Penny Explains: money, business and scandals explained like you're 5. "
+    parts.append("Penny Explains: true money stories in 60 seconds, told by Penny the coin. "
+                 "Cartoon animation, AI narration. Not financial advice." if V2 else
+                 "Penny Explains: money, business and scandals explained like you're 5. "
                  "Animated doodles, narrated with a synthetic voice. Not financial advice.")
     tags = " ".join("#" + re.sub(r"[^A-Za-z0-9]", "", t) for t in script.get("tags", [])[:3])
     parts.append(tags)
@@ -246,11 +262,28 @@ def next_short_slot(after):
 TEASER_HOUR = int(os.environ.get("TEASER_HOUR_ET", "17"))  # 5 PM New York
 
 
-def find_topic(st, offset=0):
+V2 = os.environ.get("VIDEO_FORMAT", "v2") != "v1"
+
+
+def short_format(st, attempt=0):
+    """v2: which Short story format comes next (rotates through script.SHORT_ROTATION)."""
+    forced = os.environ.get("SHORT_FORMAT", "").strip()
+    if forced in sc_mod.SHORT_FORMATS and attempt == 0:
+        return forced
+    rot = sc_mod.SHORT_ROTATION
+    return rot[(st.get("short_count", 0) + attempt) % len(rot)]
+
+
+def find_topic(st, offset=0, short=False):
     cats = sc_mod.CATEGORIES
     for attempt in range(3):          # if a topic has no Wikipedia article, pick another
         try:
-            topic = sc_mod.pick_topic(st["history"], cats[(st.get("count", 0) + offset + attempt) % len(cats)])
+            if short and V2:
+                fmt = short_format(st, attempt)
+                print("Формат Short:", fmt)
+                topic = sc_mod.pick_topic(st["history"], short_format=fmt)
+            else:
+                topic = sc_mod.pick_topic(st["history"], cats[(st.get("count", 0) + offset + attempt) % len(cats)])
             facts, urls = sc_mod.research(topic)
             return topic, facts, urls
         except RuntimeError as e:
@@ -260,12 +293,14 @@ def find_topic(st, offset=0):
 
 def daily_short(st, today, a, slot=None):
     """A standalone Short on its own new topic (two a day)."""
-    topic, facts, urls = find_topic(st, offset=3 + st.get("short_count", 0))
+    topic, facts, urls = find_topic(st, offset=3 + st.get("short_count", 0), short=True)
     short_s = sc_mod.write_short(topic, facts, full_video=False)
     short_s = sc_mod.fact_check(short_s, facts)
     with open(os.path.join(OUT, "script.json"), "w", encoding="utf-8") as f:
         json.dump({"topic": topic, "facts": facts, "short": short_s}, f, ensure_ascii=False, indent=1)
-    smp4, stotal = build_video(short_s, "short", True, a.fake_voice, rate=os.environ.get("TTS_RATE_SHORT", "+10%"))
+    smp4, stotal = build_video(short_s, "short", True, a.fake_voice, rate=os.environ.get("TTS_RATE_SHORT", "+10%"),
+                               facts=facts)
+    print(f"Short: {stotal:.1f} с")
     if a.dry_run:
         return
     from upload import upload
@@ -327,7 +362,7 @@ def main():
         short_s["scenes"] = short_s["scenes"][:6]
         facts, urls, topic = "", [], {"topic": SAMPLE["topic"], "title": SAMPLE["title"]}
     else:
-        cats = sc_mod.CATEGORIES
+        cats = sc_mod.LONG_CATEGORIES if V2 else sc_mod.CATEGORIES
         topic, facts, urls = None, None, None
         for attempt in range(3):          # if a topic has no Wikipedia article, pick another
             try:
@@ -356,7 +391,7 @@ def main():
 
     # ---------- long video
     n = st.get("count", 0)
-    mp4, total = build_video(long_s, "long", False, a.fake_voice, rate=os.environ.get("TTS_RATE", "+6%"))
+    mp4, total = build_video(long_s, "long", False, a.fake_voice, rate=os.environ.get("TTS_RATE", "+6%"), facts=facts)
     num = next((s.get("number") for s in long_s["scenes"] if s["type"] == "big_number"), None)
     png = thumb.make_thumb(os.path.join(OUT, "thumb.png"), long_s.get("thumb_text") or "Explained",
                            long_s.get("thumb_icon", "money_bag"), variant=n, number=num if n % 3 == 2 else None)
@@ -382,7 +417,8 @@ def main():
 
     # ---------- Short teaser, published the next day
     if short_s and not a.no_short:
-        smp4, stotal = build_video(short_s, "short", True, a.fake_voice, rate=os.environ.get("TTS_RATE_SHORT", "+10%"))
+        smp4, stotal = build_video(short_s, "short", True, a.fake_voice, rate=os.environ.get("TTS_RATE_SHORT", "+10%"),
+                                   facts=facts)
         if stotal > 59:
             print(f"Внимание: Short длиннее 59 с ({stotal:.0f} с)")
         if not a.dry_run:

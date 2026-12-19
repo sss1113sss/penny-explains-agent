@@ -124,6 +124,31 @@ def voice_scenes(scenes, workdir, rate="+6%", fake=False, gap=None, speed=None):
     return _voice_all(scenes, workdir, rate, fake, engine, gap, speed)
 
 
+TRIM = os.environ.get("TRIM_SILENCE", "1") == "1"
+
+
+def _trim(pcm, words, keep=0.04, thr=0.012):
+    """Cuts the silence the TTS leaves before and after each sentence (it added ~10 s to every Short).
+    Word timings move with the cut."""
+    if len(pcm) < SR // 4:
+        return pcm, words
+    win = int(0.01 * SR)
+    n = len(pcm) // win
+    if n < 3:
+        return pcm, words
+    env = np.abs(pcm[:n * win]).reshape(n, win).max(axis=1)
+    loud = np.nonzero(env > thr)[0]
+    if not len(loud):
+        return pcm, words
+    a = max(0, loud[0] * win - int(keep * SR))
+    b = min(len(pcm), (loud[-1] + 1) * win + int(keep * SR))
+    cut = a / SR
+    out = pcm[a:b]
+    end = len(out) / SR
+    words = [[w, max(0.0, s - cut), min(end, max(0.0, e - cut))] for w, s, e in words]
+    return out, words
+
+
 class KokoroFailed(Exception):
     pass
 
@@ -146,6 +171,8 @@ def _voice_all(scenes, workdir, rate, fake, engine, gap, speed):
                 path = os.path.join(workdir, f"s{i:03d}.mp3")
                 words = speak(text, path, rate)
             pcm = _ffmpeg_to_pcm(path)
+            if TRIM:
+                pcm, words = _trim(pcm, words)
         dur = len(pcm) / SR
         sc["start"] = 0.0 if i == 0 else t - gap * 0.5
         sc["words"] = [(w, t + a, t + b) for w, a, b in _attach_punct(text, words)]
