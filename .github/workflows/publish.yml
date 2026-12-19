@@ -30,6 +30,10 @@ on:
         description: "With dry_run: also save the test video to the branch preview/latest"
         type: boolean
         default: false
+      short_format:
+        description: "Optional: force the Short format (trick, why, fortune, scheme)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -82,6 +86,7 @@ jobs:
           # long videos are weekly evergreen money questions. VIDEO_FORMAT=v1 brings back the old agent.
           VIDEO_FORMAT: ${{ vars.VIDEO_FORMAT || 'v2' }}
           SHORT_WORDS: ${{ vars.SHORT_WORDS || '135' }}
+          SHORT_FORMAT: ${{ inputs.short_format }}
           LONG_EVERY_DAYS: ${{ vars.LONG_EVERY_DAYS || '7' }}
           LONG_MINUTES: ${{ vars.LONG_MINUTES || '10' }}
           SHORT_HOURS_ET: ${{ vars.SHORT_HOURS_ET || '12,19' }}

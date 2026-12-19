@@ -708,6 +708,7 @@ def write_short_v2(topic, facts, full_video=False):
 
 CHECK_PROMPT = """You are a strict fact checker for a YouTube channel. Compare the TITLE, DESCRIPTION, THUMB_TEXT,
 and every scene's narration and on-screen text with the FACT SHEET.
+Every number in the narration AND in the on-screen text must appear in the fact sheet: replace or remove any other.
 Find statements not supported by it, wrong or exaggerated numbers/dates (e.g. saying "billion" when the fact sheet says "$300 million"),
 or accusations stated more strongly than the legal status allows (e.g. "fraudster" when only charged).
 Also fix any sentence that uses AI-sounding patterns ("not X but Y", dramatic fragments, words like delve or crucial).
@@ -776,6 +777,89 @@ def fact_check(script, facts):
     except Exception as e:
         print("Проверка фактов пропущена:", repr(e)[:150])
     return script
+
+
+# ------------------------------------------------------------------ numbers on screen must come from the facts
+
+_NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+
+def _nums(text):
+    out = set()
+    for m in _NUM.findall(str(text or "")):
+        n = m.replace(",", "").rstrip(".")
+        if "." in n:
+            n = n.rstrip("0").rstrip(".")
+        out.add(n)
+    return out
+
+
+def _small(n):
+    try:
+        return float(n) <= 12
+    except ValueError:
+        return True
+
+
+def unsupported(text, fact_nums):
+    """Numbers in text that the fact sheet never mentions (small counts like 2 or 10 are fine)."""
+    return sorted(n for n in _nums(text) if not _small(n) and n not in fact_nums)
+
+
+SCREEN_KEYS = ("caption", "number", "label", "bubble", "headline", "start_label", "end_label", "title")
+
+
+def strip_unsupported_numbers(scenes, facts):
+    """Deterministic last check (the AI fact check let "$9,600 per gallon" through): any on-screen text whose number
+    is not in the fact sheet is removed, a big_number with an invented number becomes a plain scene, and
+    animation texts with invented numbers are dropped. Returns how many things were removed."""
+    fn = _nums(facts)
+    n = 0
+    for sc in scenes:
+        if sc.get("type") == "big_number" and unsupported(sc.get("number"), fn):
+            print("Число не из фактов, убираю:", sc.get("number"))
+            sc["type"] = "icons" if sc.get("icon") else "narrator"
+            if sc.get("icon"):
+                sc["icons"] = [sc["icon"]]
+                sc["labels"] = []
+            sc.pop("number", None)
+            n += 1
+        for k in SCREEN_KEYS:
+            if k in sc and isinstance(sc[k], str) and unsupported(sc[k], fn):
+                print("Текст с числом не из фактов, убираю:", sc[k])
+                sc.pop(k)
+                n += 1
+        for k in ("labels", "items"):
+            if isinstance(sc.get(k), list):
+                keep = [x for x in sc[k] if not unsupported(x, fn)]
+                n += len(sc[k]) - len(keep)
+                sc[k] = keep
+        for side in ("left", "right"):
+            if isinstance(sc.get(side), dict) and unsupported(sc[side].get("label"), fn):
+                sc[side]["label"] = ""
+                n += 1
+        if isinstance(sc.get("person"), dict) and unsupported(sc["person"].get("bubble"), fn):
+            sc["person"].pop("bubble")
+            n += 1
+        if sc.get("anim"):
+            keep = [e for e in sc["anim"] if not unsupported(e.get("text"), fn)]
+            n += len(sc["anim"]) - len(keep)
+            sc["anim"] = keep if len(keep) >= 2 else None
+            if not sc["anim"]:
+                sc.pop("anim")
+        for w in unsupported(sc.get("narration"), fn):
+            print("Внимание: в тексте число не из фактов:", w, "|", sc.get("narration", "")[:80])
+    sc_type_fix(scenes)
+    return n
+
+
+def sc_type_fix(scenes):
+    """After removals: list or icons scenes left empty become Penny talking."""
+    for sc in scenes:
+        if sc.get("type") == "list" and not sc.get("items"):
+            sc["type"] = "narrator"
+        if sc.get("type") == "icons" and not sc.get("icons"):
+            sc["type"] = "narrator"
 
 
 # ------------------------------------------------------------------ validation

@@ -131,7 +131,7 @@ def retry_thumbs():
             break                        # same reason for all of them, no need to hammer the API
 
 
-def build_video(script, name, vertical, fake_voice, rate):
+def build_video(script, name, vertical, fake_voice, rate, facts=None):
     work = os.path.join(OUT, name + "_tts")
     scenes = script["scenes"]
     t0 = time.time()
@@ -145,6 +145,11 @@ def build_video(script, name, vertical, fake_voice, rate):
     wav = audio.mix(voice, sfx, music, os.path.join(OUT, name + ".wav"))
     if os.environ.get("ANIM_ENGINE") or not os.environ.get("SAMPLE_RUN"):
         anim.design(scenes, vertical=vertical)
+    if facts:
+        removed = sc_mod.strip_unsupported_numbers(scenes, facts)
+        if removed:
+            print("Убрано текстов с числами не из фактов:", removed)
+    if os.environ.get("ANIM_ENGINE") or not os.environ.get("SAMPLE_RUN"):
         with open(os.path.join(OUT, name + "_anim.json"), "w", encoding="utf-8") as f:
             json.dump([{"i": i, "anim": sc["anim"]} for i, sc in enumerate(scenes) if sc.get("anim")], f, indent=1)
     mp4 = os.path.join(OUT, name + ".mp4")
@@ -253,6 +258,9 @@ V2 = os.environ.get("VIDEO_FORMAT", "v2") != "v1"
 
 def short_format(st, attempt=0):
     """v2: which Short story format comes next (rotates through script.SHORT_ROTATION)."""
+    forced = os.environ.get("SHORT_FORMAT", "").strip()
+    if forced in sc_mod.SHORT_FORMATS and attempt == 0:
+        return forced
     rot = sc_mod.SHORT_ROTATION
     return rot[(st.get("short_count", 0) + attempt) % len(rot)]
 
@@ -281,7 +289,8 @@ def daily_short(st, today, a, slot=None):
     short_s = sc_mod.fact_check(short_s, facts)
     with open(os.path.join(OUT, "script.json"), "w", encoding="utf-8") as f:
         json.dump({"topic": topic, "facts": facts, "short": short_s}, f, ensure_ascii=False, indent=1)
-    smp4, stotal = build_video(short_s, "short", True, a.fake_voice, rate=os.environ.get("TTS_RATE_SHORT", "+10%"))
+    smp4, stotal = build_video(short_s, "short", True, a.fake_voice, rate=os.environ.get("TTS_RATE_SHORT", "+10%"),
+                               facts=facts)
     print(f"Short: {stotal:.1f} с")
     if a.dry_run:
         return
@@ -373,7 +382,7 @@ def main():
 
     # ---------- long video
     n = st.get("count", 0)
-    mp4, total = build_video(long_s, "long", False, a.fake_voice, rate=os.environ.get("TTS_RATE", "+6%"))
+    mp4, total = build_video(long_s, "long", False, a.fake_voice, rate=os.environ.get("TTS_RATE", "+6%"), facts=facts)
     num = next((s.get("number") for s in long_s["scenes"] if s["type"] == "big_number"), None)
     png = thumb.make_thumb(os.path.join(OUT, "thumb.png"), long_s.get("thumb_text") or "Explained",
                            long_s.get("thumb_icon", "money_bag"), variant=n, number=num if n % 3 == 2 else None)
@@ -399,7 +408,8 @@ def main():
 
     # ---------- Short teaser, published the next day
     if short_s and not a.no_short:
-        smp4, stotal = build_video(short_s, "short", True, a.fake_voice, rate=os.environ.get("TTS_RATE_SHORT", "+10%"))
+        smp4, stotal = build_video(short_s, "short", True, a.fake_voice, rate=os.environ.get("TTS_RATE_SHORT", "+10%"),
+                                   facts=facts)
         if stotal > 59:
             print(f"Внимание: Short длиннее 59 с ({stotal:.0f} с)")
         if not a.dry_run:
