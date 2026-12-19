@@ -9,7 +9,8 @@
   "Curtis Jackson (50 Cent)",
   "Wells Fargo account fraud scandal",
   "How American Airlines Really Makes Money",
-  "The 1980 Silver Crash (Silver Thursday)"
+  "The 1980 Silver Crash (Silver Thursday)",
+  "David Phillips, the engineer who bought 12,150 cups of pudding to collect 1.25 million frequent flyer miles from a Healthy Choice promotion."
  ],
  "videos": [
   {
@@ -92,14 +93,20 @@
    "title": "How Two Brothers Tried To Buy All The Silver",
    "date": "2026-12-18",
    "type": "short"
+  },
+  {
+   "id": "mhqEgk9030Y",
+   "title": "The Pudding Cups That Bought A Lifetime Of Flights.",
+   "date": "2026-12-19",
+   "type": "short"
   }
  ],
  "last_long": "2026-12-17",
  "count": 3,
  "last_run_at": "2026-12-16T06:34:52.878678+00:00",
- "last_short": "2026-12-18",
- "last_short_slot": "2026-12-20T00:00:00Z",
+ "last_short": "2026-12-19",
+ "last_short_slot": "2026-12-20T17:00:00Z",
  "last_long_slot": "2026-12-18T19:00:00Z",
- "short_count": 5,
- "last_daily_short_slot": "2026-12-20T00:00:00Z"
+ "short_count": 6,
+ "last_daily_short_slot": "2026-12-20T17:00:00Z"
 }
