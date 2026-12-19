@@ -26,6 +26,10 @@ on:
         description: "Test: make the videos but do not upload (download them from Artifacts)"
         type: boolean
         default: false
+      preview:
+        description: "With dry_run: also save the test video to the branch preview/latest"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -74,7 +78,11 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YT_PRIVACY: ${{ vars.YT_PRIVACY || 'public' }}
-          LONG_EVERY_DAYS: ${{ vars.LONG_EVERY_DAYS || '2' }}
+          # v2 (December 19): Shorts are one true money story with a problem, a question and a payoff (~55 s);
+          # long videos are weekly evergreen money questions. VIDEO_FORMAT=v1 brings back the old agent.
+          VIDEO_FORMAT: ${{ vars.VIDEO_FORMAT || 'v2' }}
+          SHORT_WORDS: ${{ vars.SHORT_WORDS || '135' }}
+          LONG_EVERY_DAYS: ${{ vars.LONG_EVERY_DAYS || '7' }}
           LONG_MINUTES: ${{ vars.LONG_MINUTES || '10' }}
           SHORT_HOURS_ET: ${{ vars.SHORT_HOURS_ET || '12,19' }}
           TTS_ENGINE: ${{ vars.TTS_ENGINE || 'kokoro' }}
@@ -100,6 +108,17 @@ jobs:
           git add state.json || true
           git add -A thumbs 2>/dev/null || true
           git diff --cached --quiet || (git commit -m "Update channel state" && git pull --rebase -q origin main && git push)
+
+      - name: Save the test video to preview/latest
+        if: always() && inputs.dry_run && inputs.preview
+        run: |
+          mkdir -p /tmp/pv && cp out/*.mp4 out/script.json out/*_anim.json /tmp/pv/ 2>/dev/null || true
+          git config user.name "penny-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git checkout --orphan preview/latest
+          git rm -rq --cached . && git clean -fdq -e out
+          cp /tmp/pv/* .
+          git add -A . && git commit -qm "Preview ${{ github.run_id }}" && git push -f origin preview/latest
 
       - name: Keep the videos for 3 days
         if: always()

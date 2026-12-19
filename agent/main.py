@@ -170,7 +170,9 @@ def description(script, src, extra=""):
         parts.append(extra)
     if src:
         parts.append(src)
-    parts.append("Penny Explains: money, business and scandals explained like you're 5. "
+    parts.append("Penny Explains: true money stories in 60 seconds, told by Penny the coin. "
+                 "Cartoon animation, AI narration. Not financial advice." if V2 else
+                 "Penny Explains: money, business and scandals explained like you're 5. "
                  "Animated doodles, narrated with a synthetic voice. Not financial advice.")
     tags = " ".join("#" + re.sub(r"[^A-Za-z0-9]", "", t) for t in script.get("tags", [])[:3])
     parts.append(tags)
@@ -246,11 +248,25 @@ def next_short_slot(after):
 TEASER_HOUR = int(os.environ.get("TEASER_HOUR_ET", "17"))  # 5 PM New York
 
 
-def find_topic(st, offset=0):
+V2 = os.environ.get("VIDEO_FORMAT", "v2") != "v1"
+
+
+def short_format(st, attempt=0):
+    """v2: which Short story format comes next (rotates through script.SHORT_ROTATION)."""
+    rot = sc_mod.SHORT_ROTATION
+    return rot[(st.get("short_count", 0) + attempt) % len(rot)]
+
+
+def find_topic(st, offset=0, short=False):
     cats = sc_mod.CATEGORIES
     for attempt in range(3):          # if a topic has no Wikipedia article, pick another
         try:
-            topic = sc_mod.pick_topic(st["history"], cats[(st.get("count", 0) + offset + attempt) % len(cats)])
+            if short and V2:
+                fmt = short_format(st, attempt)
+                print("Формат Short:", fmt)
+                topic = sc_mod.pick_topic(st["history"], short_format=fmt)
+            else:
+                topic = sc_mod.pick_topic(st["history"], cats[(st.get("count", 0) + offset + attempt) % len(cats)])
             facts, urls = sc_mod.research(topic)
             return topic, facts, urls
         except RuntimeError as e:
@@ -260,12 +276,13 @@ def find_topic(st, offset=0):
 
 def daily_short(st, today, a, slot=None):
     """A standalone Short on its own new topic (two a day)."""
-    topic, facts, urls = find_topic(st, offset=3 + st.get("short_count", 0))
+    topic, facts, urls = find_topic(st, offset=3 + st.get("short_count", 0), short=True)
     short_s = sc_mod.write_short(topic, facts, full_video=False)
     short_s = sc_mod.fact_check(short_s, facts)
     with open(os.path.join(OUT, "script.json"), "w", encoding="utf-8") as f:
         json.dump({"topic": topic, "facts": facts, "short": short_s}, f, ensure_ascii=False, indent=1)
     smp4, stotal = build_video(short_s, "short", True, a.fake_voice, rate=os.environ.get("TTS_RATE_SHORT", "+10%"))
+    print(f"Short: {stotal:.1f} с")
     if a.dry_run:
         return
     from upload import upload
@@ -327,7 +344,7 @@ def main():
         short_s["scenes"] = short_s["scenes"][:6]
         facts, urls, topic = "", [], {"topic": SAMPLE["topic"], "title": SAMPLE["title"]}
     else:
-        cats = sc_mod.CATEGORIES
+        cats = sc_mod.LONG_CATEGORIES if V2 else sc_mod.CATEGORIES
         topic, facts, urls = None, None, None
         for attempt in range(3):          # if a topic has no Wikipedia article, pick another
             try:

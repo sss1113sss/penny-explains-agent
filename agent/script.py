@@ -16,6 +16,30 @@ WINNERS = """- How Floyd Mayweather Lost $1 Billion, Explained Like You're 5 (65
 - The FTX Scam Explained Like You're 5 (134K views)
 - The Bond Market Explained Like You're 5 (32K views)"""
 
+# Long videos (VIDEO_FORMAT=v2): evergreen money questions people search for. In this niche the long videos with
+# views are question titles (checked December 2026): "Who Does America Owe $40 Trillion?" 1.16M on a 14K channel,
+# "Why Every Country Is in Debt? And Who Do They Owe?" 2.7M, "Why Different Currencies Have Different Values?" 2.4M,
+# "Why Can't We Just Print More Money?" 1M, "Why Nobody Can Afford a Home Anymore" 558K. Celebrity and company stories
+# got 0-5 views as long videos on this channel.
+LONG_CATEGORIES = [
+    "a big money question about how the whole system works (debt, printing money, banks, currencies, the Fed, bonds), "
+    "asked the way a curious adult would type it into YouTube search",
+    "a money question about everyday life that people worry about (house prices, rent, inflation, credit cards, wages, "
+    "groceries), asked as a 'why' question, with the latest real numbers",
+    "a money question from the news (tariffs, the national debt, the stock market, a bubble, a country in trouble), "
+    "turned into a simple question title, neutral, no party politics",
+    "how a part of the money world really works that most people use but never understood (credit scores, insurance, "
+    "stock markets, index funds, loans, taxes)",
+]
+
+# The old story categories (still used when VIDEO_FORMAT=v1)
+LONG_WINNERS = """- Who Does America Owe $40 Trillion? (Explained Like You're 5) (1.16M views, channel had 14K subs)
+- Why Every Country Is in Debt? And Who Do They Owe? (2.7M views)
+- Why Different Currencies Have Different Values? (2.4M views)
+- Why Can't We Just Print More Money? (1M views)
+- Why Nobody Can Afford a Home Anymore (558K views)
+- If You Don't Understand Bonds, You Don't Understand Money (262K views)"""
+
 CATEGORIES = [
     "a famous person (athlete, celebrity or billionaire) who lost or blew a huge fortune",
     "a major corporate scandal or fraud that ended in a court verdict or official settlement",
@@ -28,6 +52,76 @@ CATEGORIES = [
     "a big money question people hear about in the news (the national debt, inflation, tariffs, house prices, "
     "interest rates, the stock market, the Fed), turned into a simple question title with the latest real numbers",
 ]
+
+# ------------------------------------------------------------------ Shorts v2
+# What works for money Shorts on small channels right now (vidIQ, December 2026):
+#   TheRealWhy (animated, 19K subs): "The Speed Camera That Paid Good Drivers." 18M, "The Junk Mail Prank That Fooled
+#   A Bank." 17M, "The 1 Penny Trap That Invented 99 Cent Prices." 2.3M, "She Read the Fine Print... And Won $10,000!" 832K.
+#   "Why Prices End in 99" 321K on a 157-subscriber channel, "Why Billionaires Take $0 Salary" 61K.
+#   On this channel: "How Nicolas Cage Blew $150 Million" 1,149 views, every other Short 1-80.
+# So every Short is ONE true story with a problem, a mystery and a clever payoff, told like to a friend,
+# 45-58 seconds, with a curiosity title. No "explained like you're 5" in Shorts.
+SHORT_FORMATS = {
+    "trick": {
+        "category": "a true story where one clever person, town or company beat a system with a simple money trick, "
+                    "loophole, prank or rule change (a reward that changed behavior, fine print someone actually read, "
+                    "a promotion that backfired on a company, a pricing trick that changed how we shop)",
+        "title": 'The <Thing> That <Did Something Surprising>.  e.g. "The Speed Camera That Paid Good Drivers." / '
+                 '"The Pudding Cups That Bought A Lifetime Of Flights." / "The Contest That Owed A Kid A Fighter Jet."',
+        "seeds": "the Pudding Guy (David Phillips, Healthy Choice air miles), Leonard v. PepsiCo (Harrier jet), "
+                 "the Speed Camera Lottery in Stockholm, Pepsi Number Fever, the McDonald's Monopoly fraud, "
+                 "the Hoover free flights promotion, the cobra effect, Dr Pepper's 10-2-4, the Bic pen pricing, "
+                 "the Arizona Iced Tea 99 cents price",
+    },
+    "why": {
+        "category": "an everyday money mystery everyone has noticed but nobody explained, with a surprising true "
+                    "reason behind it (why prices end in 99, why billionaires take a $1 salary, why movie popcorn costs "
+                    "so much, why gas prices end in 9/10 of a cent, why casinos have no clocks)",
+        "title": 'Why <Everyday Thing> <Paradox>  e.g. "Why Prices End In 99" / "Why Billionaires Take A $1 Salary" / '
+                 '"Why Movie Popcorn Costs $9"',
+        "seeds": "",
+    },
+    "fortune": {
+        "category": "a famous person everyone knows who made a huge fortune and blew or lost it in a surprising, "
+                    "specific way (strange purchases, one bad deal, a trusted manager)",
+        "title": 'How <Famous Name> Blew $<Number>  e.g. "How Nicolas Cage Blew $150 Million"',
+        "seeds": "",
+    },
+    "scheme": {
+        "category": "a famous con, scam or heist that fooled smart people or a big company, and the small mistake "
+                    "that got it caught (finished story, court verdict known)",
+        "title": 'The <Thing> That Fooled <Who>  e.g. "The Fake Heiress Who Fooled New York Banks" / '
+                 '"The Man Who Sold The Eiffel Tower Twice"',
+        "seeds": "",
+    },
+}
+# trick stories have the biggest proven ceiling, so they come up twice per round
+SHORT_ROTATION = ["trick", "why", "fortune", "trick", "scheme", "why"]
+
+SHORT_TOPIC_PROMPT = """You pick topics for "Penny Explains", an English YouTube Shorts channel: 50-second cartoon
+stories about money, told by Penny, a friendly gold coin. Audience: US adults 18-45 scrolling Shorts.
+
+These Shorts got millions of views on small channels (copy the KIND of story and the title style, never the topic):
+- The Speed Camera That Paid Good Drivers. (18M views)
+- The Junk Mail Prank That Fooled A Bank. (17M)
+- The 1 Penny Trap That Invented 99 Cent Prices. (2.3M)
+- She Read the Fine Print... And Won $10,000! (832K)
+- Why Prices End In 99 (321K, channel had 157 subscribers)
+- How Nicolas Cage Blew $150 Million (our own best Short)
+
+Pick ONE true story for the next Short in this category: {category}
+Title style: {title_style}
+{seeds}
+The story needs: a problem or situation everyone knows, something strange that happens, a question the viewer wants
+answered, and a clever or shocking answer with a real number. It must be real and documented, with its own
+English Wikipedia article (or a section of one). No rumors, no medical or party-politics topics.
+Avoid anything already covered: {history}.
+Also avoid these, other channels covered them recently: {crowded}.
+
+Reply with JSON only: {{"topic": "...", "title": "the Short title in that style, under 55 characters",
+"angle": "one sentence: the problem, the strange part and the payoff",
+"search": "3-5 word YouTube search query for this story",
+"wikipedia": ["exact English Wikipedia article title", "optional second related article title"]}}"""
 
 BANNED = """Write like a sharp human YouTuber, not like an AI. Never use these patterns:
 - "It's not X, it's Y" / "not just X, but Y" contrasts
@@ -137,8 +231,9 @@ instantly clickable hook (a famous brand, product or person everyone knows, plus
 Avoid anything already covered: {history}.
 Also avoid these, other channels covered them recently: {crowded}.
 Avoid topics where the facts are still only rumors. No medical or political-party topics.
-If the category is a money question from the news, the topic is the question itself (no villain needed),
-the title is the question ("Who Does America Owe $40 Trillion? Explained Like You're 5"), stay neutral, no party politics.
+If the category is a money question, the topic is the question itself (no villain needed), the title is the question
+people would type into search ("Who Does America Owe $40 Trillion?", "Why Can't We Just Print More Money?"),
+"Explained Like You're 5" may follow it in brackets, stay neutral, no party politics.
 
 Reply with JSON only: {{"topic": "...", "title": "... Explained Like You're 5", "angle": "one sentence: the hook / surprise",
 "search": "3-5 word YouTube search query for this story",
@@ -180,14 +275,23 @@ def competition(query, days=120):
         return None
 
 
-def pick_topic(history, category=None):
-    """Asks Gemini for a topic. With YT_API_KEY set, rejects stories that 3+ channels covered in the last 4 months."""
+def pick_topic(history, category=None, short_format=None):
+    """Asks Gemini for a topic. With YT_API_KEY set, rejects stories that 3+ channels covered in the last 4 months.
+    short_format: a key of SHORT_FORMATS -> a Short story topic in that format (v2)."""
     cat = category or random.choice(CATEGORIES)
+    fmt = SHORT_FORMATS.get(short_format) if short_format else None
     crowded, best = [], None
     for attempt in range(3):
-        t, _ = _gen(TOPIC_PROMPT.format(winners=WINNERS, category=cat, history="; ".join(history[-60:]) or "none",
-                                        crowded="; ".join(crowded) or "none"),
-                    as_json=True, temperature=1.0)
+        hist = "; ".join(history[-60:]) or "none"
+        if fmt:
+            seeds = f"Good real examples you may use if not covered yet: {fmt['seeds']}." if fmt.get("seeds") else ""
+            prompt = SHORT_TOPIC_PROMPT.format(category=fmt["category"], title_style=fmt["title"], seeds=seeds,
+                                               history=hist, crowded="; ".join(crowded) or "none")
+        else:
+            winners = LONG_WINNERS if cat in LONG_CATEGORIES else WINNERS
+            prompt = TOPIC_PROMPT.format(winners=winners, category=cat, history=hist,
+                                         crowded="; ".join(crowded) or "none")
+        t, _ = _gen(prompt, as_json=True, temperature=1.0)
         if isinstance(t, list):
             t = t[0]
         print("Тема:", t)
@@ -420,6 +524,44 @@ Rules (84% of viewers swipe away in the first 2 seconds if the hook is slow):
 Also "title" (under 60 characters, curiosity, accurate numbers, no hashtags), "description" (1-2 sentences, accurate numbers), "tags" (6-10).
 Return JSON only: {{"title": ..., "description": ..., "tags": [...], "scenes": [...]}}"""
 
+SHORT_PROMPT_V2 = """Write a YouTube Shorts script for "Penny Explains": a {seconds}-second cartoon story about money,
+told by Penny, a friendly gold coin, to US adults scrolling Shorts. Total narration: {words} words in {scenes} scenes.
+Story: {title}
+Angle: {angle}
+
+FACT SHEET (use ONLY these facts; never invent or round up numbers, names, dates or crimes):
+{facts}
+
+Tell it like a sharp friend telling a crazy true story at a party, not like a teacher. Plain, warm, a bit funny.
+No baby talk, no "imagine your piggy bank", no "explained like you're 5", no "Hi, I'm Penny", no "subscribe".
+Use this structure (it is the structure of money Shorts with 2-18M views):
+1. HOOK, scene 1 (spoken in 2-3 seconds, 6-13 words): the situation everyone knows plus the strange fact, in one
+   sentence. GOOD: "A guy bought 12,000 pudding cups and flew free for life." / "Every price at the store ends in 99,
+   and it's not for you." BAD: anything starting with "Imagine", "Meet", "Today", "In 1997", "Have you ever", a name
+   the viewer doesn't know yet, or a definition.
+2. SETUP, scenes 2-4: the problem or the rules everyone followed. Concrete people, places, numbers.
+3. THE STRANGE PART, scenes 5-7: what someone did that made no sense, then ONE scene that is a direct question
+   the viewer now wants answered ("So why would a company pay people to... ?"). That question scene ends with "?".
+4. PAYOFF, scenes 8-12: the clever mechanism or the shocking answer, with the real number shown on screen.
+5. PUNCHLINE, last scene (5-12 words): a funny or sharp last line that lands the point. Never a moral lecture,
+   never "subscribe", never "and that's how...".
+{ending}
+Every scene = ONE spoken sentence of 4-14 words, so the picture changes every 2-3 seconds.
+Show what is happening: use "person" scenes for the people in the story (same name and look every time), with a
+short "bubble" for what they say, and big_number / versus / icons / headline / chart for the numbers and objects.
+Scene 1 MUST be "person", "big_number", "versus" or "headline", never "narrator". Use "narrator" (Penny) at most
+2 times. Never the same visual "type" twice in a row. Put a "caption" (2-4 BIG words, never repeating the number) on
+scene 1 and on about every 3rd scene.
+Legal care: exact legal status for every accusation.
+{banned}
+
+{scene_doc}
+Also write "title": use the planned title "{title}" unless a fact is wrong in it (under 55 characters, curiosity,
+exact numbers, no hashtags, no "explained"), "description" (one sentence that restates the hook as a question, then
+one sentence of context), "tags" (6-10 search tags).
+Return JSON only: {{"title": ..., "description": ..., "tags": [...], "scenes": [...]}}"""
+
+
 SHORT_FIX_PROMPT = """Fix these exact problems in the YouTube Shorts script below:
 {issues}
 
@@ -460,7 +602,35 @@ def _short_issues(data):
     return issues
 
 
+def _short_issues_v2(data, target_words):
+    """Checks for the v2 story Short: length, hook, mystery question, punchline."""
+    issues = _short_issues(data)
+    scenes = data.get("scenes") or []
+    words = _words(data)
+    if words > target_words * 1.18:
+        issues.append(f"- Too long: {words} words. Cut to about {target_words} words; the Short must stay under 58 seconds.")
+    if words < target_words * 0.72:
+        issues.append(f"- Too short: {words} words. Write about {target_words} words.")
+    mid = scenes[2:-2]
+    if mid and not any(str(s.get("narration", "")).strip().endswith("?") for s in mid):
+        issues.append("- No mystery question in the middle: add one scene (about 40% in) that asks the question the "
+                      "viewer now wants answered, ending with '?'.")
+    if scenes:
+        last = str(scenes[-1].get("narration", "")).lower()
+        if "subscribe" in last or last.startswith("and that's") or last.startswith("so remember"):
+            issues.append("- The last scene must be a sharp punchline (5-12 words), not 'subscribe' or a moral.")
+    title = str(data.get("title") or "")
+    if "explained" in title.lower() or len(title) > 60:
+        issues.append("- Title must be under 55 characters and must not contain 'explained'.")
+    return issues
+
+
+SHORT_WORDS = int(os.environ.get("SHORT_WORDS", "135"))     # ~150 words/min with trimmed pauses -> ~52-56 s
+
+
 def write_short(topic, facts, full_video=False):
+    if os.environ.get("VIDEO_FORMAT", "v2") != "v1":
+        return write_short_v2(topic, facts, full_video)
     ending = ("Last scene: punchy teaser that the full story is on the channel (e.g. 'The full collapse is even wilder — it's on my channel.')."
               if full_video else "Last scene: a sharp, punchy one-line takeaway (4-10 words).")
     prompt = SHORT_PROMPT.format(title=topic["title"], words=115, scenes=15, facts=facts, ending=ending,
@@ -486,6 +656,37 @@ def write_short(topic, facts, full_video=False):
     return data
 
 
+def write_short_v2(topic, facts, full_video=False):
+    words = SHORT_WORDS
+    ending = ("The very last scene, after the punchline idea, may say in under 10 words that the full story is on the "
+              "channel." if full_video else "")
+    prompt = SHORT_PROMPT_V2.format(title=topic.get("title", ""), angle=topic.get("angle", ""), words=words,
+                                    scenes=14, seconds=55, facts=facts, ending=ending, banned=BANNED,
+                                    scene_doc=SCENE_DOC.format(icons=", ".join(ICONS)))
+    data = _gen_script(prompt, temperature=0.85, min_scenes=8)
+    for round_ in range(2):
+        issues = _short_issues_v2(data, words)
+        if not issues:
+            break
+        print(f"Short доработка ({round_ + 1}):", len(issues), "замечаний:", " | ".join(i[2:60] for i in issues))
+        try:
+            fixed, _ = _gen(SHORT_FIX_PROMPT.format(issues="\n".join(issues), banned=BANNED, facts=facts,
+                                                    script=json.dumps(data, ensure_ascii=False)),
+                            as_json=True, temperature=0.6)
+            if isinstance(fixed, dict):
+                for k in ("title", "description", "tags"):
+                    if not fixed.get(k) and data.get(k):
+                        fixed[k] = data[k]
+            fixed = validate(fixed, min_scenes=8)
+            if len(_short_issues_v2(fixed, words)) < len(issues):
+                data = fixed
+        except Exception as e:
+            print("Short доработка не удалась:", repr(e)[:150])
+            break
+    print(f"Short: {_words(data)} слов, {len(data['scenes'])} сцен, «{data.get('title')}»")
+    return data
+
+
 # ------------------------------------------------------------------ 4. fact check
 
 CHECK_PROMPT = """You are a strict fact checker for a YouTube channel. Compare the TITLE, DESCRIPTION, THUMB_TEXT,
@@ -508,7 +709,9 @@ SCRIPT (index: narration | on-screen text):
 Return JSON only:
 {{"meta": {{"title": "only if wrong", "description": "only if wrong", "thumb_text": "only if wrong"}},
   "fixes": [{{"i": index, "narration": "corrected narration", "text_fix": {{"field": "new value"}} }}]}}
-Omit meta keys that are fine, and return "fixes": [] if all scenes are fine. Keep fixes minimal, same length and tone."""
+Omit meta keys that are fine, and return "fixes": [] if all scenes are fine. Keep fixes minimal, same length and tone.
+If you fix the title, write a complete natural headline with correct grammar (never just swap a number into it,
+e.g. never "stole a 300 million dollars"), under 60 characters."""
 
 
 def _screen_text(sc):

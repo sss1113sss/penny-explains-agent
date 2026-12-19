@@ -46,7 +46,7 @@ class Layout:
         if vertical:
             self.cx, self.cy = 540, 810          # main stage centre
             self.stage_w, self.stage_h = 980, 860
-            self.sub_y = 1350                    # above Shorts bottom title/buttons overlay
+            self.sub_y = 1440                    # above Shorts bottom title/buttons overlay (starts ~1530)
             self.sub_size = 86
             self.cap_y = 290                     # below Shorts top controls
             self.cap_size = 92
@@ -178,8 +178,8 @@ def draw_big_number(ctx, L, sc, t, boil):
         if s is None:
             return
         txt = count_up(num, clamp((t - t0) / 0.7))
-    max_w = L.stage_w * (0.80 if L.v else 0.90)
-    size = d.fit_text(ctx, num, max_w, 210 if not L.v else 175, d.BOLD)
+    max_w = L.stage_w * (0.92 if L.v else 0.90)
+    size = d.fit_text(ctx, num, max_w, 210 if not L.v else 245, d.BOLD)
     ic = sc.get("icon")
     y = L.cy - (20 if ic else 0)
     tw = d.text_size(ctx, num, size, d.BOLD)[0]
@@ -480,7 +480,7 @@ def draw_subs(ctx, L, chunks, t, ci):
         size = d.fit_text(ctx, line, L.W - 140, L.sub_size, d.BOLD)
         ctx.select_font_face(d.BOLD)
         ctx.set_font_size(size)
-        space = max(ctx.text_extents(" ")[4] * 1.45, size * 0.24)
+        space = max(ctx.text_extents(" ")[4] * 1.6, size * 0.34)
         widths = [ctx.text_extents(tx)[4] for tx in texts]
         total = sum(widths) + space * (len(texts) - 1)
         x = L.W / 2 - total / 2

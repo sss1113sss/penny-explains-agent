@@ -351,7 +351,7 @@ def blit(ctx, surf, x, y, scale=1.0):
 # ------------------------------------------------------------------ whiteboard
 
 def board_rect(L):
-    return (40, 330, 1000, 860) if L.v else (400, 130, 1120, 670)
+    return (40, 360, 1000, 920) if L.v else (400, 130, 1120, 670)
 
 
 def draw_board(ctx, L, sc, content):
@@ -399,12 +399,12 @@ def _talking(sc, t):
 def _place(L, mode, has_icon):
     """Positions in frame pixels: penny (x, feet, height), person (x, feet, height), icon (x, y, size)."""
     if L.v:
-        feet = 1300
+        feet = 1390      # the whole picture sits lower: Shorts only cover the frame below ~1530
         if mode == "narrator":
-            return ((380, feet, 640) if has_icon else (540, feet, 720)), None, (790, 690, 230)
+            return ((380, feet, 700) if has_icon else (540, feet, 780)), None, (790, 740, 240)
         if mode == "person":
-            return (175, feet, 300), (690, feet, 860), (880, 560, 170)
-        return (170, 1330, 300), None, None
+            return (175, feet, 300), (690, feet, 940), (880, 600, 170)
+        return (170, 1420, 300), None, None
     feet = 1010
     if mode == "narrator":
         return ((700, feet, 680) if has_icon else (960, feet, 720)), None, (1350, 440, 290)
@@ -459,7 +459,7 @@ def draw_scene(ctx, L, sc, t, boil, board_content):
             draw_hat(ctx, who["hat"], *head_q)
         bubble = sc.get("bubble") or person.get("bubble")
         if bubble and mode == "person":
-            bx, by, bw, bs = ((300, 440, 520, 40) if L.v else (760, 250, 620, 40))
+            bx, by, bw, bs = ((330, 500, 610, 54) if L.v else (760, 250, 620, 40))
             a = 1.0 if first else min(1.0, max(0.0, (local - 0.25) / 0.2))
             if a > 0:
                 ctx.push_group()
