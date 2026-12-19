@@ -103,8 +103,14 @@ def pick_scenes(scenes, n):
         return []
     n = min(n, len(scenes))
     pref = {"narrator": 3, "big_number": 2, "versus": 2, "icons": 1, "chart": 1, "person": 1}
-    chosen = [0]
-    rest = list(range(1, len(scenes)))
+    story = os.environ.get("VIDEO_FORMAT", "v2") != "v1"
+    if story:
+        # v2 Shorts tell a story with people: the board animation only replaces number/object scenes,
+        # never the people in the story or Penny talking
+        pref = {"big_number": 2, "versus": 2, "icons": 1, "chart": 1}
+    ok = [i for i in range(len(scenes)) if not story or scenes[i].get("type") in pref]
+    chosen = [0] if (not story or 0 in ok) else []
+    rest = [i for i in ok if i > 0]
     # walk through the video in equal parts, taking the most "boring" scene of each part
     parts = max(1, n - 1)
     size = len(rest) / parts if rest else 1

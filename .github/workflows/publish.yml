@@ -96,7 +96,7 @@ jobs:
           ANIM_ENGINE: ${{ vars.ANIM_ENGINE || 'auto' }}
           VISUAL_STYLE: ${{ vars.VISUAL_STYLE || 'cartoon' }}
           ANIM_SCENES: ${{ vars.ANIM_SCENES || '14' }}
-          ANIM_SCENES_SHORT: ${{ vars.ANIM_SCENES_SHORT || '8' }}
+          ANIM_SCENES_SHORT: ${{ vars.ANIM_SCENES_SHORT || '4' }}
           PYTHONUNBUFFERED: "1"
         run: python agent/main.py ${{ inputs.force && '--force' || '' }} ${{ inputs.short && '--short --short-now' || '' }} ${{ inputs.dry_run && '--dry-run' || '' }}
 
@@ -115,10 +115,11 @@ jobs:
           mkdir -p /tmp/pv && cp out/*.mp4 out/script.json out/*_anim.json /tmp/pv/ 2>/dev/null || true
           git config user.name "penny-bot"
           git config user.email "bot@users.noreply.github.com"
-          git checkout --orphan preview/latest
-          git rm -rq --cached . && git clean -fdq -e out
+          git checkout -q --orphan preview/latest
+          git rm -rqf . && git clean -fdxq
           cp /tmp/pv/* .
           git add -A . && git commit -qm "Preview ${{ github.run_id }}" && git push -f origin preview/latest
+          mkdir -p out && cp /tmp/pv/* out/
 
       - name: Keep the videos for 3 days
         if: always()

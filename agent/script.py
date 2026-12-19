@@ -79,20 +79,25 @@ SHORT_FORMATS = {
                     "so much, why gas prices end in 9/10 of a cent, why casinos have no clocks)",
         "title": 'Why <Everyday Thing> <Paradox>  e.g. "Why Prices End In 99" / "Why Billionaires Take A $1 Salary" / '
                  '"Why Movie Popcorn Costs $9"',
-        "seeds": "",
+        "seeds": "psychological pricing (prices ending in 99), the $1 salary of CEOs, the razor and blades model "
+                 "(cheap printers, expensive ink), De Beers and the diamond myth, airline overbooking, the Kytch and "
+                 "McDonald's ice cream machines, casino chips, loss leader pricing, the decoy effect at the cinema",
     },
     "fortune": {
         "category": "a famous person everyone knows who made a huge fortune and blew or lost it in a surprising, "
                     "specific way (strange purchases, one bad deal, a trusted manager)",
         "title": 'How <Famous Name> Blew $<Number>  e.g. "How Nicolas Cage Blew $150 Million"',
-        "seeds": "",
+        "seeds": "MC Hammer, Mike Tyson, Johnny Depp, Allen Iverson, Antoine Walker, Curt Schilling's 38 Studios, "
+                 "Kim Basinger and the town of Braselton, Jack Whittaker the lottery winner, Ronaldinho, Vince Young",
     },
     "scheme": {
         "category": "a famous con, scam or heist that fooled smart people or a big company, and the small mistake "
                     "that got it caught (finished story, court verdict known)",
         "title": 'The <Thing> That Fooled <Who>  e.g. "The Fake Heiress Who Fooled New York Banks" / '
                  '"The Man Who Sold The Eiffel Tower Twice"',
-        "seeds": "",
+        "seeds": "Victor Lustig, Anna Sorokin, Frank Abagnale's checks (as he claimed vs what is proven), the Great "
+                 "Salad Oil Swindle, the Bre-X gold fraud, the Thai Facebook ad fraud of Evaldas "
+                 "Rimasauskas against Google and Facebook, the Antwerp diamond heist, the Hatton Garden heist",
     },
 }
 # trick stories have the biggest proven ceiling, so they come up twice per round
@@ -324,6 +329,8 @@ as 35-60 bullet points:
 - 2 simple everyday analogies that explain the core idea to a 5-year-old
 - what happened in the end and where things stand now (as of the article)
 Never add facts that are not in the articles.
+The FIRST line of your answer must be exactly "SUPPORTED: yes" if these articles really tell this story and its
+answer (the angle above), or "SUPPORTED: no" if they are about something else or leave the key part out.
 
 ARTICLES:
 {articles}"""
@@ -376,6 +383,11 @@ def research(topic):
     joined = "\n\n".join(f"=== {t} ===\n{txt}" for t, _, txt in arts)
     text, _ = _gen(RESEARCH_PROMPT.format(topic=topic["topic"], angle=topic.get("angle", ""), articles=joined),
                    temperature=0.3)
+    first, _, rest = text.strip().partition("\n")
+    if first.strip().upper().startswith("SUPPORTED"):
+        if "NO" in first.upper():
+            raise RuntimeError(f"Статьи {[t for t, _, _ in arts]} не подтверждают историю — тема пропущена")
+        text = rest.strip()
     urls = [(f"Wikipedia: {t}", u) for t, u, _ in arts]
     print(f"Исследование: {len(text)} символов, статьи: {[t for t, _, _ in arts]}")
     return text, urls
@@ -546,6 +558,10 @@ Use this structure (it is the structure of money Shorts with 2-18M views):
 5. PUNCHLINE, last scene (5-12 words): a funny or sharp last line that lands the point. Never a moral lecture,
    never "subscribe", never "and that's how...".
 {ending}
+It is ONE story about ONE thing: every scene follows from the one before it, like a story, never a list of loose
+facts. A 12-year-old hearing it once must follow it: no jargon (excise, demonetized, fractional, liquidity...)
+unless you say it in plain words. Concrete beats abstract: a person, a place, a thing, a number.
+Before the scenes, write the "beats" (one plain sentence each) and build the scenes from them.
 Every scene = ONE spoken sentence of 4-14 words, so the picture changes every 2-3 seconds.
 Show what is happening: use "person" scenes for the people in the story (same name and look every time), with a
 short "bubble" for what they say, and big_number / versus / icons / headline / chart for the numbers and objects.
@@ -559,7 +575,8 @@ Legal care: exact legal status for every accusation.
 Also write "title": use the planned title "{title}" unless a fact is wrong in it (under 55 characters, curiosity,
 exact numbers, no hashtags, no "explained"), "description" (one sentence that restates the hook as a question, then
 one sentence of context), "tags" (6-10 search tags).
-Return JSON only: {{"title": ..., "description": ..., "tags": [...], "scenes": [...]}}"""
+Return JSON only: {{"beats": {{"hook": ..., "setup": ..., "strange": ..., "question": ..., "answer": ...,
+"punchline": ...}}, "title": ..., "description": ..., "tags": [...], "scenes": [...]}}"""
 
 
 SHORT_FIX_PROMPT = """Fix these exact problems in the YouTube Shorts script below:
