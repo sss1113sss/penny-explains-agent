@@ -908,6 +908,13 @@ def validate(data, min_scenes=5):
             break
     scenes = []
     for sc in data.get("scenes") or []:
+        if isinstance(sc, dict) and isinstance(sc.get("visual"), dict) and sc["visual"].get("type"):
+            # Gemini sometimes nests the picture: {"narration": ..., "visual": {"type": "person", ...}}
+            vis = sc.pop("visual")
+            for k in ("headline", "source", "caption") if sc.get("type") in ("narrator", "headline") else ():
+                if k != "caption":
+                    sc.pop(k, None)
+            sc.update(vis)
         if isinstance(sc, dict) and not str(sc.get("narration", "")).strip():
             # Gemini sometimes renames the field; accept the common variants instead of dropping the scene
             for alt in ("voiceover", "voice_over", "voice", "speech", "line"):
