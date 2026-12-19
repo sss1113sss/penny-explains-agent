@@ -10,7 +10,8 @@
   "Wells Fargo account fraud scandal",
   "How American Airlines Really Makes Money",
   "The 1980 Silver Crash (Silver Thursday)",
-  "David Phillips, the engineer who bought 12,150 cups of pudding to collect 1.25 million frequent flyer miles from a Healthy Choice promotion."
+  "David Phillips, the engineer who bought 12,150 cups of pudding to collect 1.25 million frequent flyer miles from a Healthy Choice promotion.",
+  "The Pepsi Points Harrier Jet offer where a student collected 7 million points by pooling investors to claim a military fighter jet advertised in a commercial."
  ],
  "videos": [
   {
@@ -99,14 +100,20 @@
    "title": "The Pudding Cups That Bought A Lifetime Of Flights.",
    "date": "2026-12-19",
    "type": "short"
+  },
+  {
+   "id": "NiHuXcSe_Ns",
+   "title": "The Pepsi Contest That Owed A Kid A Fighter Jet.",
+   "date": "2026-12-19",
+   "type": "short"
   }
  ],
  "last_long": "2026-12-17",
  "count": 3,
  "last_run_at": "2026-12-16T06:34:52.878678+00:00",
  "last_short": "2026-12-19",
- "last_short_slot": "2026-12-20T17:00:00Z",
+ "last_short_slot": "2026-12-21T00:00:00Z",
  "last_long_slot": "2026-12-18T19:00:00Z",
- "short_count": 6,
- "last_daily_short_slot": "2026-12-20T17:00:00Z"
+ "short_count": 7,
+ "last_daily_short_slot": "2026-12-21T00:00:00Z"
 }
