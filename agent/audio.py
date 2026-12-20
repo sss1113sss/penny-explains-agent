@@ -208,12 +208,20 @@ def _whoosh(rng):
     return (sm * env * 0.9).astype(np.float32)
 
 
+def _ding(rng):
+    """Bell like a cash register: the money Shorts that work put one iconic sound on the payoff."""
+    n = int(0.9 * SR)
+    t = np.arange(n) / SR
+    s = sum(a * np.sin(2 * np.pi * f * t) for f, a in ((1568, 0.6), (2349, 0.3), (3136, 0.15)))
+    return (s * np.exp(-t * 5) * 0.45).astype(np.float32)
+
+
 def sfx_track(total, events, seed=1):
     """events: list of (time, 'pop'|'whoosh')."""
     rng = random.Random(seed)
     tr = np.zeros(int(total * SR) + SR, dtype=np.float32)
     for t, kind in events:
-        s = _pop(rng) if kind == "pop" else _whoosh(rng)
+        s = _pop(rng) if kind == "pop" else _ding(rng) if kind == "ding" else _whoosh(rng)
         a = int(max(0, t) * SR)
         tr[a:a + len(s)] += s[:len(tr) - a]
     return tr[:int(total * SR)]

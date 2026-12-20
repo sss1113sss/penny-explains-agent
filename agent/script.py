@@ -555,8 +555,9 @@ Use this structure (it is the structure of money Shorts with 2-18M views):
 3. THE STRANGE PART, scenes 5-7: what someone did that made no sense, then ONE scene that is a direct question
    the viewer now wants answered, in your own words about THIS story. That question scene ends with "?".
 4. PAYOFF, scenes 8-12: the clever mechanism or the shocking answer, with the real number shown on screen.
-5. PUNCHLINE, last scene (5-12 words): a funny or sharp last line that lands the point. Never a moral lecture,
-   never "subscribe", never "and that's how...".
+5. PUNCHLINE, last scene (5-12 words): a funny or sharp last line that lands the point. When the story explains
+   why something everyday exists, end with "And that's why ..." tied back to the hook. Never a moral lecture,
+   never "subscribe".
 {ending}
 It is ONE story about ONE thing: every scene follows from the one before it, like a story, never a list of loose
 facts. A 12-year-old hearing it once must follow it: no jargon (excise, demonetized, fractional, liquidity...)
@@ -564,8 +565,15 @@ unless you say it in plain words. Concrete beats abstract: a person, a place, a 
 Before the scenes, write the "beats" (one plain sentence each) and build the scenes from them.
 Every scene = ONE spoken sentence of 4-11 words (never more), so the picture changes every 2-3 seconds.
 Count the words: the whole narration must stay under {max_words} words.
-Show what is happening: use "person" scenes for the people in the story (same name and look every time), with a
-short "bubble" for what they say, and big_number / versus / icons / headline / chart for the numbers and objects.
+Tell it as scenes the viewer WATCHES (this is how the 2-18M view money Shorts work): almost every sentence says
+what a person DOES right now, in the present tense ("He changes every price tag to 99 cents.", "The cashier slips the
+dollar into his pocket."). Give the story 2-4 clear roles: the one who does the clever or crazy thing, the one who
+loses or laughs at him (a boss, a rival, a company), and the people around them.
+Put 1-2 short lines that the people say out loud into the narration, in quotes, with who says it
+('The rival laughs: "Nobody will notice one cent."'), and the same words in that person's "bubble".
+Show what is happening: "person" scenes for at least half of the scenes (same name and look every time), and
+big_number / versus / icons / headline / chart only for the key numbers and objects.
+If the story is a popular legend or one theory among several, say so once in a few words ("the story goes").
 Scene 1 MUST be "person", "big_number", "versus" or "headline", never "narrator". Use "narrator" (Penny) at most
 2 times. Never the same visual "type" twice in a row. Put a "caption" (2-4 BIG words, never repeating the number) on
 scene 1 and on about every 3rd scene.
@@ -635,8 +643,12 @@ def _short_issues_v2(data, target_words):
                       "viewer now wants answered, ending with '?'.")
     if scenes:
         last = str(scenes[-1].get("narration", "")).lower()
-        if "subscribe" in last or last.startswith("and that's") or last.startswith("so remember"):
+        if "subscribe" in last or last.startswith("so remember"):
             issues.append("- The last scene must be a sharp punchline (5-12 words), not 'subscribe' or a moral.")
+    people = sum(1 for s in scenes if s.get("type") == "person")
+    if scenes and people < len(scenes) * 0.4:
+        issues.append(f"- Only {people} of {len(scenes)} scenes show the people of the story: make at least half of "
+                      "the scenes 'person' scenes where someone does something, with a short bubble.")
     title = str(data.get("title") or "")
     if "explained" in title.lower() or len(title) > 60:
         issues.append("- Title must be under 55 characters and must not contain 'explained'.")

@@ -75,6 +75,10 @@ def sfx_events(scenes):
             ev.append((0.03, "pop"))
         for t in render.cue_times(s, keys) if keys else []:
             ev.append((t, "pop"))
+    # one "ding" on the payoff: the last big number in the second half of the video
+    late = [s for s in scenes[len(scenes) // 2:] if s["type"] == "big_number"]
+    if late:
+        ev.append((late[-1]["start"] + 0.15, "ding"))
     return ev
 
 
