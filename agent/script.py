@@ -76,7 +76,7 @@ SHORT_FORMATS = {
     "why": {
         "category": "an everyday money mystery everyone has noticed but nobody explained, with a surprising true "
                     "reason behind it (why prices end in 99, why billionaires take a $1 salary, why movie popcorn costs "
-                    "so much, why gas prices end in 9/10 of a cent, why casinos have no clocks)",
+                    "so much, why casinos have no clocks, why printer ink costs more than the printer)",
         "title": 'Why <Everyday Thing> <Paradox>  e.g. "Why Prices End In 99" / "Why Billionaires Take A $1 Salary" / '
                  '"Why Movie Popcorn Costs $9"',
         "seeds": "psychological pricing (prices ending in 99), the $1 salary of CEOs, the razor and blades model "
@@ -555,8 +555,9 @@ Use this structure (it is the structure of money Shorts with 2-18M views):
 3. THE STRANGE PART, scenes 5-7: what someone did that made no sense, then ONE scene that is a direct question
    the viewer now wants answered, in your own words about THIS story. That question scene ends with "?".
 4. PAYOFF, scenes 8-12: the clever mechanism or the shocking answer, with the real number shown on screen.
-5. PUNCHLINE, last scene (5-12 words): a funny or sharp last line that lands the point. Never a moral lecture,
-   never "subscribe", never "and that's how...".
+5. PUNCHLINE, last scene (5-12 words): a funny or sharp last line that lands the point. When the story explains
+   why something everyday exists, end with "And that's why ..." tied back to the hook. Never a moral lecture,
+   never "subscribe".
 {ending}
 It is ONE story about ONE thing: every scene follows from the one before it, like a story, never a list of loose
 facts. A 12-year-old hearing it once must follow it: no jargon (excise, demonetized, fractional, liquidity...)
@@ -564,8 +565,15 @@ unless you say it in plain words. Concrete beats abstract: a person, a place, a 
 Before the scenes, write the "beats" (one plain sentence each) and build the scenes from them.
 Every scene = ONE spoken sentence of 4-11 words (never more), so the picture changes every 2-3 seconds.
 Count the words: the whole narration must stay under {max_words} words.
-Show what is happening: use "person" scenes for the people in the story (same name and look every time), with a
-short "bubble" for what they say, and big_number / versus / icons / headline / chart for the numbers and objects.
+Tell it as scenes the viewer WATCHES (this is how the 2-18M view money Shorts work): almost every sentence says
+what a person DOES right now, in the present tense ("He changes every price tag to 99 cents.", "The cashier slips the
+dollar into his pocket."). Give the story 2-4 clear roles: the one who does the clever or crazy thing, the one who
+loses or laughs at him (a boss, a rival, a company), and the people around them.
+Put 1-2 short lines that the people say out loud into the narration, in quotes, with who says it
+('The rival laughs: "Nobody will notice one cent."'), and the same words in that person's "bubble".
+Show what is happening: "person" scenes for at least half of the scenes (same name and look every time), and
+big_number / versus / icons / headline / chart only for the key numbers and objects.
+If the story is a popular legend or one theory among several, say so once in a few words ("the story goes").
 Scene 1 MUST be "person", "big_number", "versus" or "headline", never "narrator". Use "narrator" (Penny) at most
 2 times. Never the same visual "type" twice in a row. Put a "caption" (2-4 BIG words, never repeating the number) on
 scene 1 and on about every 3rd scene.
@@ -635,8 +643,12 @@ def _short_issues_v2(data, target_words):
                       "viewer now wants answered, ending with '?'.")
     if scenes:
         last = str(scenes[-1].get("narration", "")).lower()
-        if "subscribe" in last or last.startswith("and that's") or last.startswith("so remember"):
+        if "subscribe" in last or last.startswith("so remember"):
             issues.append("- The last scene must be a sharp punchline (5-12 words), not 'subscribe' or a moral.")
+    people = sum(1 for s in scenes if s.get("type") == "person")
+    if scenes and people < len(scenes) * 0.4:
+        issues.append(f"- Only {people} of {len(scenes)} scenes show the people of the story: make at least half of "
+                      "the scenes 'person' scenes where someone does something, with a short bubble.")
     title = str(data.get("title") or "")
     if "explained" in title.lower() or len(title) > 60:
         issues.append("- Title must be under 55 characters and must not contain 'explained'.")
@@ -701,6 +713,7 @@ def write_short_v2(topic, facts, full_video=False):
         except Exception as e:
             print("Short доработка не удалась:", repr(e)[:150])
             break
+    limit_narrator(data)
     print(f"Short: {_words(data)} слов, {len(data['scenes'])} сцен, «{data.get('title')}»")
     return data
 
@@ -897,6 +910,67 @@ def _upgrade_narrator(sc):
         sc["headline"] = sc.pop("caption")
 
 
+def _infer_type(sc):
+    """The picture type that the fields of a scene describe (narrator when there is none)."""
+    if isinstance(sc.get("person"), dict) and sc["person"].get("name"):
+        return "person"
+    if re.search(r"\d", str(sc.get("number") or "")):
+        return "big_number"
+    if isinstance(sc.get("left"), dict) and isinstance(sc.get("right"), dict):
+        return "versus"
+    if sc.get("headline"):
+        return "headline"
+    if isinstance(sc.get("points"), list) and len(sc["points"]) >= 2:
+        return "timeline"
+    if isinstance(sc.get("items"), list) and sc["items"]:
+        return "list"
+    if sc.get("trend"):
+        return "chart"
+    if isinstance(sc.get("icons"), list) and sc["icons"]:
+        return "icons"
+    return "narrator"
+
+
+def limit_narrator(data, keep=2):
+    """v2 Shorts: Penny talking alone at most `keep` times. Gemini often ignores this (a published Short had 7 of
+    14 scenes with only Penny), so the extra ones show the main person of the story instead, or a big icon."""
+    scenes = data.get("scenes") or []
+    cast = [s["person"] for s in scenes if s.get("type") == "person" and isinstance(s.get("person"), dict)
+            and s["person"].get("name")]
+    main = None
+    if cast:
+        names = [p["name"] for p in cast]
+        top = max(set(names), key=names.count)
+        main = next(p for p in cast if p["name"] == top)
+    narr = [i for i, s in enumerate(scenes) if s.get("type") == "narrator"]
+    # keep the last narrator scene (Penny's punchline) and one more, change the rest
+    keep_ids = set(narr[-keep:]) if keep else set()
+    changed = 0
+    for i in narr:
+        if i in keep_ids:
+            continue
+        sc = scenes[i]
+        prev = scenes[i - 1].get("type") if i else None
+        use_person = main and (prev != "person" or not sc.get("icon"))
+        if use_person:
+            pn = sc.get("penny") or {}
+            sc["type"] = "person"
+            sc["person"] = {**{k: v for k, v in main.items() if k != "bubble"},
+                            "emotion": pn.get("emotion", main.get("emotion", "neutral")),
+                            "pose": pn.get("pose", "idle") if pn.get("pose") in ("point", "shrug", "think", "shock")
+                            else "idle"}
+        elif sc.get("icon"):
+            sc["type"] = "icons"
+            sc["icons"] = [sc["icon"]]
+            sc["labels"] = [sc["caption"]] if sc.get("caption") else []
+        else:
+            continue
+        changed += 1
+    if changed:
+        print(f"Сцен только с Пенни было {len(narr)}, заменено на людей и значки: {changed}")
+    return data
+
+
 def validate(data, min_scenes=5):
     if isinstance(data, list):
         data = data[0] if (len(data) == 1 and isinstance(data[0], dict) and "scenes" in data[0]) else {"scenes": data}
@@ -924,8 +998,11 @@ def validate(data, min_scenes=5):
         if not isinstance(sc, dict) or not str(sc.get("narration", "")).strip():
             continue
         sc["narration"] = re.sub(r"\s+", " ", re.sub(r"\s*[—–]\s*", ", ", str(sc["narration"]))).strip()
-        if sc.get("type") not in TYPES:
-            sc["type"] = "narrator"
+        if isinstance(sc.get("visual"), str) and sc["visual"].strip().lower() in TYPES and sc.get("type") not in TYPES:
+            sc["type"] = sc["visual"].strip().lower()
+        if sc.get("type") not in TYPES or sc.get("type") == "narrator":
+            # the type is missing, unknown or plain "narrator" although the scene carries a picture: use the picture
+            sc["type"] = _infer_type(sc)
         for k in ("icon", "thumb_icon"):
             if sc.get(k):
                 sc[k] = _icon(sc[k])
