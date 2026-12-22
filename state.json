@@ -16,7 +16,8 @@
   "Pepsi Number Fever: the 1992 bottle cap promotion disaster in the Philippines",
   "The Razor and Blades Business Model (Why Printers Are Cheap And Ink Is Expensive)",
   "The Great Salad Oil Swindle",
-  "The Speed Camera Lottery in Stockholm"
+  "The Speed Camera Lottery in Stockholm",
+  "McDonald's Monopoly fraud"
  ],
  "videos": [
   {
@@ -141,14 +142,20 @@
    "title": "The Speed Camera That Paid Good Drivers",
    "date": "2026-12-22",
    "type": "short"
+  },
+  {
+   "id": "4KFdPGPBV9w",
+   "title": "The Inside Man Who Stole Millions",
+   "date": "2026-12-22",
+   "type": "short"
   }
  ],
  "last_long": "2026-12-17",
  "count": 3,
  "last_run_at": "2026-12-16T06:34:52.878678+00:00",
  "last_short": "2026-12-22",
- "last_short_slot": "2026-12-23T17:00:00Z",
+ "last_short_slot": "2026-12-24T00:00:00Z",
  "last_long_slot": "2026-12-18T19:00:00Z",
- "short_count": 12,
- "last_daily_short_slot": "2026-12-23T17:00:00Z"
+ "short_count": 13,
+ "last_daily_short_slot": "2026-12-24T00:00:00Z"
 }
