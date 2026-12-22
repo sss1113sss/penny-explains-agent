@@ -329,8 +329,10 @@ as 35-60 bullet points:
 - 2 simple everyday analogies that explain the core idea to a 5-year-old
 - what happened in the end and where things stand now (as of the article)
 Never add facts that are not in the articles.
-The FIRST line of your answer must be exactly "SUPPORTED: yes" if these articles really tell this story and its
-answer (the angle above), or "SUPPORTED: no" if they are about something else or leave the key part out.
+The FIRST line of your answer must be "SUPPORTED: yes" if the articles tell the main event of this story (who did
+what, and what came of it), even when some details or numbers of the angle are missing or different: then build
+the fact sheet from what the articles do say, and leave the rest out. Write "SUPPORTED: no" only if the articles
+are about something else, or the main event itself is missing from them.
 
 ARTICLES:
 {articles}"""
@@ -384,8 +386,10 @@ def research(topic):
     text, _ = _gen(RESEARCH_PROMPT.format(topic=topic["topic"], angle=topic.get("angle", ""), articles=joined),
                    temperature=0.3)
     first, _, rest = text.strip().partition("\n")
-    if first.strip().upper().startswith("SUPPORTED"):
-        if "NO" in first.upper():
+    if first.strip().upper().lstrip("*# ").startswith("SUPPORTED"):
+        # only the first word after the colon counts ("SUPPORTED: yes, but not all numbers" is a yes)
+        verdict = re.sub(r"[^a-z]", " ", first.lower().split(":", 1)[-1]).split()
+        if verdict and verdict[0] == "no":
             raise RuntimeError(f"Статьи {[t for t, _, _ in arts]} не подтверждают историю — тема пропущена")
         text = rest.strip()
     urls = [(f"Wikipedia: {t}", u) for t, u, _ in arts]
@@ -722,7 +726,8 @@ def write_short_v2(topic, facts, full_video=False):
 
 CHECK_PROMPT = """You are a strict fact checker for a YouTube channel. Compare the TITLE, DESCRIPTION, THUMB_TEXT,
 and every scene's narration and on-screen text with the FACT SHEET.
-Every number in the narration AND in the on-screen text must appear in the fact sheet: replace or remove any other.
+Every number in the TITLE, the narration AND the on-screen text must appear in the fact sheet: replace or remove
+any other.
 Find statements not supported by it, wrong or exaggerated numbers/dates (e.g. saying "billion" when the fact sheet says "$300 million"),
 or accusations stated more strongly than the legal status allows (e.g. "fraudster" when only charged).
 Also fix any sentence that uses AI-sounding patterns ("not X but Y", dramatic fragments, words like delve or crucial).
@@ -865,6 +870,24 @@ def strip_unsupported_numbers(scenes, facts):
             print("Внимание: в тексте число не из фактов:", w, "|", sc.get("narration", "")[:80])
     sc_type_fix(scenes)
     return n
+
+
+def fix_title(script, facts, fallback=""):
+    """A title with a number that the fact sheet never mentions ("Why Printers Cost $30 But Ink Costs $60") is
+    replaced by the planned topic title, or by the hook line when that one is short and clean."""
+    fn = _nums(facts)
+    title = str(script.get("title") or "")
+    if not unsupported(title, fn):
+        return False
+    hook = str((script.get("scenes") or [{}])[0].get("narration") or "").strip().rstrip(".")
+    for cand in (fallback, hook):
+        cand = str(cand or "").strip()
+        if cand and len(cand) <= 60 and not unsupported(cand, fn) and "explained" not in cand.lower():
+            print(f"Заголовок с числом не из фактов: «{title}» → «{cand}»")
+            script["title"] = cand
+            return True
+    print(f"Внимание: в заголовке число не из фактов: «{title}»")
+    return False
 
 
 def sc_type_fix(scenes):

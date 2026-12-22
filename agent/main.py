@@ -280,7 +280,8 @@ def short_format(st, attempt=0):
 
 def find_topic(st, offset=0, short=False):
     cats = sc_mod.CATEGORIES
-    for attempt in range(3):          # if a topic has no Wikipedia article, pick another
+    # a run failed on Dec 21 after 3 topics in a row were refused; the next run took the same topic fine
+    for attempt in range(5 if short else 3):          # if a topic has no Wikipedia article, pick another
         try:
             if short and V2:
                 fmt = short_format(st, attempt)
@@ -300,6 +301,7 @@ def daily_short(st, today, a, slot=None):
     topic, facts, urls = find_topic(st, offset=3 + st.get("short_count", 0), short=True)
     short_s = sc_mod.write_short(topic, facts, full_video=False)
     short_s = sc_mod.fact_check(short_s, facts)
+    sc_mod.fix_title(short_s, facts, topic.get("title", ""))
     with open(os.path.join(OUT, "script.json"), "w", encoding="utf-8") as f:
         json.dump({"topic": topic, "facts": facts, "short": short_s}, f, ensure_ascii=False, indent=1)
     smp4, stotal = build_video(short_s, "short", True, a.fake_voice, rate=os.environ.get("TTS_RATE_SHORT", "+10%"),
