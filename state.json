@@ -15,7 +15,8 @@
   "The Hoover free flights promotion of 1992",
   "Pepsi Number Fever: the 1992 bottle cap promotion disaster in the Philippines",
   "The Razor and Blades Business Model (Why Printers Are Cheap And Ink Is Expensive)",
-  "The Great Salad Oil Swindle"
+  "The Great Salad Oil Swindle",
+  "The Speed Camera Lottery in Stockholm"
  ],
  "videos": [
   {
@@ -134,14 +135,20 @@
    "title": "The Salad Oil Swindle That Fooled Wall Street",
    "date": "2026-12-21",
    "type": "short"
+  },
+  {
+   "id": "9OPA8LQcs-c",
+   "title": "The Speed Camera That Paid Good Drivers",
+   "date": "2026-12-22",
+   "type": "short"
   }
  ],
  "last_long": "2026-12-17",
  "count": 3,
  "last_run_at": "2026-12-16T06:34:52.878678+00:00",
- "last_short": "2026-12-21",
- "last_short_slot": "2026-12-23T00:00:00Z",
+ "last_short": "2026-12-22",
+ "last_short_slot": "2026-12-23T17:00:00Z",
  "last_long_slot": "2026-12-18T19:00:00Z",
- "short_count": 11,
- "last_daily_short_slot": "2026-12-23T00:00:00Z"
+ "short_count": 12,
+ "last_daily_short_slot": "2026-12-23T17:00:00Z"
 }
