@@ -287,6 +287,9 @@ def find_topic(st, offset=0, short=False):
                 fmt = short_format(st, attempt)
                 print("Формат Short:", fmt)
                 topic = sc_mod.pick_topic(st["history"], short_format=fmt)
+                if sc_mod._copied_title(topic.get("title", "")):
+                    # the same title as another channel's hit: skip it rather than copy it
+                    raise RuntimeError(f"Заголовок повторяет чужой ролик: {topic.get('title')}")
             else:
                 topic = sc_mod.pick_topic(st["history"], cats[(st.get("count", 0) + offset + attempt) % len(cats)])
             facts, urls = sc_mod.research(topic)
