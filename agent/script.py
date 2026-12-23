@@ -69,7 +69,7 @@ SHORT_FORMATS = {
         "title": 'The <Thing> That <Did Something Surprising>.  e.g. "The Speed Camera That Paid Good Drivers." / '
                  '"The Pudding Cups That Bought A Lifetime Of Flights." / "The Contest That Owed A Kid A Fighter Jet."',
         "seeds": "the Pudding Guy (David Phillips, Healthy Choice air miles), Leonard v. PepsiCo (Harrier jet), "
-                 "the Speed Camera Lottery in Stockholm, Pepsi Number Fever, the McDonald's Monopoly fraud, "
+                 "Pepsi Number Fever, the McDonald's Monopoly fraud, "
                  "the Hoover free flights promotion, the cobra effect, Dr Pepper's 10-2-4, the Bic pen pricing, "
                  "the Arizona Iced Tea 99 cents price",
     },
@@ -120,6 +120,7 @@ Title style: {title_style}
 The story needs: a problem or situation everyone knows, something strange that happens, a question the viewer wants
 answered, and a clever or shocking answer with a real number. It must be real and documented, with its own
 English Wikipedia article (or a section of one). No rumors, no medical or party-politics topics.
+Never use a story or a title from the example list above: those are other channels' videos.
 Avoid anything already covered: {history}.
 Also avoid these, other channels covered them recently: {crowded}.
 
@@ -690,6 +691,16 @@ def write_short(topic, facts, full_video=False):
     return data
 
 
+EXAMPLE_TITLES = ["The Speed Camera That Paid Good Drivers", "The Junk Mail Prank That Fooled A Bank",
+                  "The 1 Penny Trap That Invented 99 Cent Prices", "She Read the Fine Print... And Won $10,000",
+                  "Why Prices End In 99"]
+
+
+def _copied_title(title):
+    k = _norm_key(title)
+    return any(k == _norm_key(t) for t in EXAMPLE_TITLES)
+
+
 def write_short_v2(topic, facts, full_video=False):
     words = SHORT_WORDS
     ending = ("The very last scene, after the punchline idea, may say in under 10 words that the full story is on the "
@@ -712,8 +723,12 @@ def write_short_v2(topic, facts, full_video=False):
                     if not fixed.get(k) and data.get(k):
                         fixed[k] = data[k]
             fixed = validate(fixed, min_scenes=8)
-            if len(_short_issues_v2(fixed, words)) < len(issues):
+            # never take a rewrite that makes an already short script shorter (Dec 22: 94 -> 75 words, a 29 s Short)
+            shrunk = _words(fixed) < min(_words(data), words * 0.8)
+            if len(_short_issues_v2(fixed, words)) < len(issues) and not shrunk:
                 data = fixed
+            elif shrunk:
+                print(f"Доработка укоротила сценарий до {_words(fixed)} слов, оставляю прежний")
         except Exception as e:
             print("Short доработка не удалась:", repr(e)[:150])
             break
