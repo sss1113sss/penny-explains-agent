@@ -438,15 +438,16 @@ Legal care: for any accusation use the exact legal status from the fact sheet (c
 Change the visual type often (never the same type 2 times in a row; keep narrator scenes rare and always give them an icon).
 Put a caption (2-4 words) on scene 1 and about every 3rd scene — caption must NEVER repeat the same words/number as "number" or "label" (e.g. if number is "$36 billion", caption is "GONE IN 48 HOURS", not "$36 BILLION").
 Spell every name exactly as in the fact sheet. Timeline points must have different years and different labels. Use person scenes for the main characters (keep each character's look the same every time).
+PENNY'S OWN TAKE: exactly ONE line in the video is Penny's own opinion or a dry joke about the story ("Honestly? I would have kept the dinosaur skull."), a line a generic AI script would never write. Different every video, never a fixed catchphrase, never a new fact or number: facts stay from the fact sheet. YouTube pays for channels with their own voice, not for templated scripts.
 Chapters: put "chapter": "2-5 word chapter title" on scene 1 and on the first scene of each new part of the story
 (5-8 chapters in total, at least 1 minute apart). Chapter titles must create curiosity, e.g. "The $50 million mistake".
 LENGTH IS CRITICAL: the narration must really add up to about {words} words in {scenes}+ scenes. Short drafts get rejected.
 Use the whole fact sheet: every surprising detail, the people affected, the small steps between the big moments.
 Also write:
 - "title": the YouTube title, under 70 characters, format like the winners (keep "Explained Like You're 5" when it fits)
-- "thumb_text": 2-4 BIG words for the thumbnail that create curiosity (not the title)
+- "thumb_text": 2-3 BIG words for the thumbnail that ADD to the title (a stake, an emotion, a result), never repeat it
 - "thumb_icon": one icon name for the thumbnail
-- "description": 2-3 sentences for the YouTube description (no links)
+- "description": 2-3 sentences for the YouTube description (no links). The first sentence repeats the title's promise in plain words people type into search, so title, thumbnail and description promise the same thing.
 - "tags": 8-12 search tags
 
 Return JSON only: {{"title": ..., "thumb_text": ..., "thumb_icon": ..., "description": ..., "tags": [...], "scenes": [{{"type": ..., "narration": ..., ...}}]}}"""
@@ -534,6 +535,7 @@ Rules (84% of viewers swipe away in the first 2 seconds if the hook is slow):
 - Smart, sharp, plain English for adults — skip baby talk like "imagine your piggy bank is full of toys". Use one quick, clever everyday analogy only if it hits fast.
 - Pack in 3-4 rapid "wait, what?" facts that escalate.
 - Put a "caption" (2-4 words, never duplicating "number") on every 2nd or 3rd scene.
+- PENNY'S OWN TAKE: exactly ONE line in the video is Penny's own opinion or a dry joke about the story ("Honestly? I would have kept the dinosaur skull."), a line a generic AI script would never write. Different every video, never a fixed catchphrase, never a new fact or number: facts stay from the fact sheet. YouTube pays for channels with their own voice, not for templated scripts.
 - {ending}
 - Legal care: exact legal status for every accusation. Check that "title" and "description" use the EXACT numbers from the fact sheet (never round $300 million up to a billion). {banned}
 
@@ -582,6 +584,7 @@ If the story is a popular legend or one theory among several, say so once in a f
 Scene 1 MUST be "person", "big_number", "versus" or "headline", never "narrator". Use "narrator" (Penny) at most
 2 times. Never the same visual "type" twice in a row. Put a "caption" (2-4 BIG words, never repeating the number) on
 scene 1 and on about every 3rd scene.
+PENNY'S OWN TAKE: exactly ONE line in the video is Penny's own opinion or a dry joke about the story ("Honestly? I would have kept the dinosaur skull."), a line a generic AI script would never write. Different every video, never a fixed catchphrase, never a new fact or number: facts stay from the fact sheet. YouTube pays for channels with their own voice, not for templated scripts.
 Legal care: exact legal status for every accusation.
 {banned}
 
