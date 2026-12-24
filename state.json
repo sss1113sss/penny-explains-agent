@@ -19,7 +19,8 @@
   "The Speed Camera Lottery in Stockholm",
   "McDonald's Monopoly fraud",
   "Airline Overbooking",
-  "MC Hammer's financial downfall from a $33 million fortune due to a massive entourage and a $30 million California mansion."
+  "MC Hammer's financial downfall from a $33 million fortune due to a massive entourage and a $30 million California mansion.",
+  "The Cost of Producing the US Penny"
  ],
  "videos": [
   {
@@ -162,14 +163,20 @@
    "title": "How MC Hammer Blew His Fortune",
    "date": "2026-12-23",
    "type": "short"
+  },
+  {
+   "id": "bucI3ZAyjTk",
+   "title": "Why Pennies Cost Over Three Cents to Make",
+   "date": "2026-12-24",
+   "type": "short"
   }
  ],
  "last_long": "2026-12-17",
  "count": 3,
  "last_run_at": "2026-12-16T06:34:52.878678+00:00",
- "last_short": "2026-12-23",
- "last_short_slot": "2026-12-25T00:00:00Z",
+ "last_short": "2026-12-24",
+ "last_short_slot": "2026-12-25T17:00:00Z",
  "last_long_slot": "2026-12-18T19:00:00Z",
- "short_count": 15,
- "last_daily_short_slot": "2026-12-25T00:00:00Z"
+ "short_count": 16,
+ "last_daily_short_slot": "2026-12-25T17:00:00Z"
 }
