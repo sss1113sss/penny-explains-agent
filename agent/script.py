@@ -1009,6 +1009,24 @@ def limit_narrator(data, keep=2):
     return data
 
 
+TEXT_KEYS = ("headline", "source", "caption", "number", "label", "title", "bubble", "place", "mark", "trend", "icon_cue")
+
+
+def _flat_text(v):
+    """Gemini sometimes returns a text field as an object or a list; the renderer needs a string."""
+    if v is None or isinstance(v, (str, int, float)):
+        return v
+    if isinstance(v, dict):
+        for k in ("text", "headline", "title", "value", "label", "name", "line", "quote"):
+            if isinstance(v.get(k), (str, int, float)) and str(v[k]).strip():
+                return v[k]
+        vals = [str(x) for x in v.values() if isinstance(x, (str, int, float)) and str(x).strip()]
+        return vals[0] if vals else ""
+    if isinstance(v, (list, tuple)):
+        return " ".join(str(_flat_text(x)) for x in v if _flat_text(x) not in (None, ""))
+    return str(v)
+
+
 def validate(data, min_scenes=5):
     if isinstance(data, list):
         data = data[0] if (len(data) == 1 and isinstance(data[0], dict) and "scenes" in data[0]) else {"scenes": data}
@@ -1035,6 +1053,13 @@ def validate(data, min_scenes=5):
                     break
         if not isinstance(sc, dict) or not str(sc.get("narration", "")).strip():
             continue
+        for k in TEXT_KEYS:
+            if k in sc and not isinstance(sc[k], (str, int, float, type(None))):
+                sc[k] = _flat_text(sc[k])
+        if isinstance(sc.get("person"), dict):
+            for k in ("name", "bubble", "say", "emotion", "pose"):
+                if k in sc["person"] and not isinstance(sc["person"][k], (str, int, float, type(None))):
+                    sc["person"][k] = _flat_text(sc["person"][k])
         sc["narration"] = re.sub(r"\s+", " ", re.sub(r"\s*[—–]\s*", ", ", str(sc["narration"]))).strip()
         if isinstance(sc.get("visual"), str) and sc["visual"].strip().lower() in TYPES and sc.get("type") not in TYPES:
             sc["type"] = sc["visual"].strip().lower()

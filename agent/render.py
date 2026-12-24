@@ -646,9 +646,13 @@ def render_video(scenes, audio_path, out_path, vertical=False, fps=FPS, watermar
     """scenes: list with start, dur, type... and words [(text, start, end)] in absolute time."""
     L = Layout(vertical)
     off = _bg_offset(scenes)
+    from script import TEXT_KEYS, _flat_text
     for i, sc in enumerate(scenes):
         sc["_i"] = i
         sc["_bg"] = off
+        for k in TEXT_KEYS:  # last guard: a text field Gemini returned as an object must not crash the render
+            if k in sc and not isinstance(sc[k], (str, int, float, type(None))):
+                sc[k] = _flat_text(sc[k])
     anim.check_scenes(scenes, L)
     if cartoon.enabled():
         cartoon.prepare(scenes)
