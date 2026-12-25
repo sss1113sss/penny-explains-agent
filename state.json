@@ -23,7 +23,8 @@
   "The Cost of Producing the US Penny",
   "Credit Card Interchange Fees and Rewards Funding",
   "The $121 Million Google and Facebook Phishing Scam by Evaldas Rimasauskas",
-  "Why casinos have no clocks and no windows"
+  "Why casinos have no clocks and no windows",
+  "Mike Tyson's financial downfall from a $400 million career earnings total, losing it all on bizarre expenses like pet Bengal tigers, a $2 million gold bathtub for Brad Pitt, and massive legal and divorce fees."
  ],
  "videos": [
   {
@@ -197,14 +198,20 @@
    "title": "Why Casinos Have No Clocks Or Windows",
    "date": "2026-12-25",
    "type": "short"
+  },
+  {
+   "id": "guZq10T5YA8",
+   "title": "How Mike Tyson Blew $400 Million",
+   "date": "2026-12-25",
+   "type": "short"
   }
  ],
  "last_long": "2026-12-24",
  "count": 4,
  "last_run_at": "2026-12-16T06:34:52.878678+00:00",
  "last_short": "2026-12-25",
- "last_short_slot": "2026-12-26T17:00:00Z",
+ "last_short_slot": "2026-12-27T00:00:00Z",
  "last_long_slot": "2026-12-25T19:00:00Z",
- "short_count": 18,
- "last_daily_short_slot": "2026-12-26T17:00:00Z"
+ "short_count": 19,
+ "last_daily_short_slot": "2026-12-27T00:00:00Z"
 }
