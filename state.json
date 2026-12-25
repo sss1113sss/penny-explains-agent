@@ -22,7 +22,8 @@
   "MC Hammer's financial downfall from a $33 million fortune due to a massive entourage and a $30 million California mansion.",
   "The Cost of Producing the US Penny",
   "Credit Card Interchange Fees and Rewards Funding",
-  "The $121 Million Google and Facebook Phishing Scam by Evaldas Rimasauskas"
+  "The $121 Million Google and Facebook Phishing Scam by Evaldas Rimasauskas",
+  "Why casinos have no clocks and no windows"
  ],
  "videos": [
   {
@@ -190,14 +191,20 @@
    "title": "How $121M Fooled Google and Facebook",
    "date": "2026-12-24",
    "type": "short"
+  },
+  {
+   "id": "Gq3CsEBuVjQ",
+   "title": "Why Casinos Have No Clocks Or Windows",
+   "date": "2026-12-25",
+   "type": "short"
   }
  ],
  "last_long": "2026-12-24",
  "count": 4,
  "last_run_at": "2026-12-16T06:34:52.878678+00:00",
- "last_short": "2026-12-24",
- "last_short_slot": "2026-12-26T00:00:00Z",
+ "last_short": "2026-12-25",
+ "last_short_slot": "2026-12-26T17:00:00Z",
  "last_long_slot": "2026-12-25T19:00:00Z",
- "short_count": 17,
- "last_daily_short_slot": "2026-12-26T00:00:00Z"
+ "short_count": 18,
+ "last_daily_short_slot": "2026-12-26T17:00:00Z"
 }
