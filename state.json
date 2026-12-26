@@ -25,7 +25,8 @@
   "The $121 Million Google and Facebook Phishing Scam by Evaldas Rimasauskas",
   "Why casinos have no clocks and no windows",
   "Mike Tyson's financial downfall from a $400 million career earnings total, losing it all on bizarre expenses like pet Bengal tigers, a $2 million gold bathtub for Brad Pitt, and massive legal and divorce fees.",
-  "The $1.50 Costco Hot Dog Loss Leader"
+  "The $1.50 Costco Hot Dog Loss Leader",
+  "The Bre-X gold mining scandal where a fake gold deposit in Busang, Indonesia, fooled major mining corporations and Wall Street investors of billions, caught only when the chief geologist fell or jumped from a helicopter."
  ],
  "videos": [
   {
@@ -211,14 +212,20 @@
    "title": "Why Costco Hot Dogs Cost $1.50",
    "date": "2026-12-26",
    "type": "short"
+  },
+  {
+   "id": "wADkPk2kDnE",
+   "title": "The Fake Gold Mine That Fooled Wall Street",
+   "date": "2026-12-26",
+   "type": "short"
   }
  ],
  "last_long": "2026-12-24",
  "count": 4,
  "last_run_at": "2026-12-16T06:34:52.878678+00:00",
  "last_short": "2026-12-26",
- "last_short_slot": "2026-12-27T17:00:00Z",
+ "last_short_slot": "2026-12-28T00:00:00Z",
  "last_long_slot": "2026-12-25T19:00:00Z",
- "short_count": 20,
- "last_daily_short_slot": "2026-12-27T17:00:00Z"
+ "short_count": 21,
+ "last_daily_short_slot": "2026-12-28T00:00:00Z"
 }
