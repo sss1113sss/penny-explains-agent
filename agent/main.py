@@ -107,6 +107,24 @@ def chapters_block(scenes):
 THUMBS = os.path.join(ROOT, "thumbs")
 
 
+def make_long_thumb(long_s, n, num):
+    """Thumbnail in the same look as the video: cartoon (default) or the old doodle layouts."""
+    path = os.path.join(OUT, "thumb.png")
+    text = long_s.get("thumb_text") or "Explained"
+    icon = long_s.get("thumb_icon", "money_bag")
+    number = num if n % 3 == 2 else None
+    import cartoon
+    if cartoon.enabled():
+        try:
+            from collections import Counter
+            spots = Counter((sc["_cart"]["place"], sc["_cart"]["night"]) for sc in long_s["scenes"] if sc.get("_cart"))
+            place, night = spots.most_common(1)[0][0] if spots else ("studio", False)
+            return thumb.make_thumb_cartoon(path, text, icon, place, night, number=number)
+        except Exception as e:
+            print("Мультяшная обложка не получилась, рисую обычную:", repr(e)[:200])
+    return thumb.make_thumb(path, text, icon, variant=n, number=number)
+
+
 def queue_thumb(video_id, png):
     """Keep a thumbnail that YouTube refused (channel not verified yet); retried on every run."""
     import shutil
@@ -424,8 +442,7 @@ def main():
     n = st.get("count", 0)
     mp4, total = build_video(long_s, "long", False, a.fake_voice, rate=os.environ.get("TTS_RATE", "+6%"), facts=facts)
     num = next((s.get("number") for s in long_s["scenes"] if s["type"] == "big_number"), None)
-    png = thumb.make_thumb(os.path.join(OUT, "thumb.png"), long_s.get("thumb_text") or "Explained",
-                           long_s.get("thumb_icon", "money_bag"), variant=n, number=num if n % 3 == 2 else None)
+    png = make_long_thumb(long_s, n, num)
     src = sources_block(urls, facts)
     chapters = chapters_block(long_s["scenes"])
     print("Главы:", chapters or "нет")
