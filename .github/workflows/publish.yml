@@ -87,6 +87,7 @@ jobs:
           VIDEO_FORMAT: ${{ vars.VIDEO_FORMAT || 'v2' }}
           SHORT_WORDS: ${{ vars.SHORT_WORDS || '135' }}
           SHORT_FORMAT: ${{ inputs.short_format }}
+          CELEBRITY_TEST_SHORTS: ${{ vars.CELEBRITY_TEST_SHORTS || '20' }}
           LONG_EVERY_DAYS: ${{ vars.LONG_EVERY_DAYS || '7' }}
           LONG_MINUTES: ${{ vars.LONG_MINUTES || '10' }}
           SHORT_HOURS_ET: ${{ vars.SHORT_HOURS_ET || '12,19' }}

@@ -88,7 +88,8 @@ SHORT_FORMATS = {
                     "specific way (strange purchases, one bad deal, a trusted manager)",
         "title": 'How <Famous Name> Blew $<Number>  e.g. "How Nicolas Cage Blew $150 Million"',
         "seeds": "MC Hammer, Mike Tyson, Johnny Depp, Allen Iverson, Antoine Walker, Curt Schilling's 38 Studios, "
-                 "Kim Basinger and the town of Braselton, Jack Whittaker the lottery winner, Ronaldinho, Vince Young",
+                 "Kim Basinger and the town of Braselton, Jack Whittaker the lottery winner, Ronaldinho, Vince Young, "
+                 "Evander Holyfield, Mark Twain and the Paige typesetting machine",
     },
     "scheme": {
         "category": "a famous con, scam or heist that fooled smart people or a big company, and the small mistake "

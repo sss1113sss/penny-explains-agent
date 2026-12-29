@@ -268,12 +268,30 @@ TEASER_HOUR = int(os.environ.get("TEASER_HOUR_ET", "17"))  # 5 PM New York
 
 V2 = os.environ.get("VIDEO_FORMAT", "v2") != "v1"
 
+# Test from the December 29 analysis: half of the next Shorts are "celebrity lost a fortune", half are other formats.
+# It ends by itself after this many Shorts; 0 turns it off.
+CELEBRITY_TEST_SHORTS = int(os.environ.get("CELEBRITY_TEST_SHORTS", "20"))
+
+
+def celebrity_test_step(st):
+    """Number of the next Short inside the celebrity test (0, 1, 2...), or None when the test is off or over."""
+    n = st.get("short_count", 0)
+    step = n - st.get("celebrity_test_start", n)
+    return step if step < CELEBRITY_TEST_SHORTS else None
+
 
 def short_format(st, attempt=0):
     """v2: which Short story format comes next (rotates through script.SHORT_ROTATION)."""
     forced = os.environ.get("SHORT_FORMAT", "").strip()
     if forced in sc_mod.SHORT_FORMATS and attempt == 0:
         return forced
+    step = celebrity_test_step(st)
+    if step is not None:
+        # celebrity, other, other, celebrity: one of each a day, and both get the noon and the 7 PM slot equally
+        if step % 4 in (0, 3) and attempt < 3:
+            return "fortune"
+        others = [f for f in sc_mod.SHORT_ROTATION if f != "fortune"]
+        return others[(step // 2 + attempt) % len(others)]
     rot = sc_mod.SHORT_ROTATION
     return rot[(st.get("short_count", 0) + attempt) % len(rot)]
 
@@ -287,6 +305,7 @@ def find_topic(st, offset=0, short=False):
                 fmt = short_format(st, attempt)
                 print("Формат Short:", fmt)
                 topic = sc_mod.pick_topic(st["history"], short_format=fmt)
+                topic["short_format"] = fmt
                 if sc_mod._copied_title(topic.get("title", "")):
                     # the same title as another channel's hit: skip it rather than copy it
                     raise RuntimeError(f"Заголовок повторяет чужой ролик: {topic.get('title')}")
@@ -317,12 +336,15 @@ def daily_short(st, today, a, slot=None):
     sid = upload(smp4, short_s["title"], description(short_s, sources_block(urls, facts)), short_s.get("tags", []),
                  publish_at=when)
     print("Short загружен, выйдет", when or "сразу", ": https://youtube.com/shorts/" + sid)
-    st["videos"].append({"id": sid, "title": short_s["title"], "date": today.isoformat(), "type": "short"})
+    st["videos"].append({"id": sid, "title": short_s["title"], "date": today.isoformat(), "type": "short",
+                         "format": topic.get("short_format")})
     st["history"].append(topic.get("topic") or short_s["title"])
     st["last_short"] = today.isoformat()
     st["last_short_slot"] = iso(slot) if slot else iso(dt.datetime.now(dt.timezone.utc))
     if slot:
         st["last_daily_short_slot"] = iso(slot)
+    if V2 and CELEBRITY_TEST_SHORTS > 0:
+        st.setdefault("celebrity_test_start", st.get("short_count", 0))
     st["short_count"] = st.get("short_count", 0) + 1
     save_state(st)
 
