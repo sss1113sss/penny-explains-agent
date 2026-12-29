@@ -29,7 +29,8 @@
   "The Bre-X gold mining scandal where a fake gold deposit in Busang, Indonesia, fooled major mining corporations and Wall Street investors of billions, caught only when the chief geologist fell or jumped from a helicopter.",
   "The fake art sale by Glafira Rosales that fooled top New York galleries like Knoedler by faking Jackson Pollock and Mark Rothko paintings.",
   "The fraudulent sale of the Eiffel Tower for scrap metal twice by Victor Lustig in 1925",
-  "The $1 Salary of Tech CEOs"
+  "The $1 Salary of Tech CEOs",
+  "The 2003 Antwerp Diamond Heist"
  ],
  "videos": [
   {
@@ -239,14 +240,20 @@
    "title": "Why Billionaires Take A $1 Salary",
    "date": "2026-12-28",
    "type": "short"
+  },
+  {
+   "id": "VxAgBEdq33I",
+   "title": "The Heist That Fooled The Antwerp Vault",
+   "date": "2026-12-28",
+   "type": "short"
   }
  ],
  "last_long": "2026-12-24",
  "count": 4,
  "last_run_at": "2026-12-16T06:34:52.878678+00:00",
  "last_short": "2026-12-28",
- "last_short_slot": "2026-12-29T17:00:00Z",
+ "last_short_slot": "2026-12-30T00:00:00Z",
  "last_long_slot": "2026-12-25T19:00:00Z",
- "short_count": 24,
- "last_daily_short_slot": "2026-12-29T17:00:00Z"
+ "short_count": 25,
+ "last_daily_short_slot": "2026-12-30T00:00:00Z"
 }
