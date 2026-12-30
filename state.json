@@ -32,7 +32,8 @@
   "The $1 Salary of Tech CEOs",
   "The 2003 Antwerp Diamond Heist",
   "The Hatfields and McCoys feud actually started over a stolen 6-pig livestock dispute in 1878 that escalated into a multi-state legal and violent vendetta, rooted in a property line controversy where Floyd Hatfield was accused of stealing a razorback hog from Randolph McCoy, leading to a court case overseen by a local preacher where the key witness was murdered.",
-  "De Beers diamond marketing campaign"
+  "De Beers diamond marketing campaign",
+  "The US Mint $1 coin direct-ship credit card loophole"
  ],
  "videos": [
   {
@@ -262,15 +263,22 @@
    "date": "2026-12-29",
    "type": "short",
    "format": "why"
+  },
+  {
+   "id": "z1z0hfvDfYM",
+   "title": "The $1 Coins That Bought Free Air Miles",
+   "date": "2026-12-30",
+   "type": "short",
+   "format": "trick"
   }
  ],
  "last_long": "2026-12-24",
  "count": 4,
  "last_run_at": "2026-12-16T06:34:52.878678+00:00",
- "last_short": "2026-12-29",
- "last_short_slot": "2026-12-31T00:00:00Z",
+ "last_short": "2026-12-30",
+ "last_short_slot": "2026-12-31T17:00:00Z",
  "last_long_slot": "2026-12-25T19:00:00Z",
- "short_count": 27,
- "last_daily_short_slot": "2026-12-31T00:00:00Z",
+ "short_count": 28,
+ "last_daily_short_slot": "2026-12-31T17:00:00Z",
  "celebrity_test_start": 25
 }
