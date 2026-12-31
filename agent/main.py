@@ -316,13 +316,16 @@ def short_format(st, attempt=0):
 
 def find_topic(st, offset=0, short=False):
     cats = sc_mod.CATEGORIES
+    forced = os.environ.get("SHORT_TOPIC", "").strip() or None   # manual run: the owner's topic
+    if forced:
+        print("Тема от владельца:", forced)
     # a run failed on Dec 21 after 3 topics in a row were refused; the next run took the same topic fine
     for attempt in range(5 if short else 3):          # if a topic has no Wikipedia article, pick another
         try:
             if short and V2:
                 fmt = short_format(st, attempt)
                 print("Формат Short:", fmt)
-                topic = sc_mod.pick_topic(st["history"], short_format=fmt)
+                topic = sc_mod.pick_topic(st["history"], short_format=fmt, forced=forced)
                 topic["short_format"] = fmt
                 if sc_mod._copied_title(topic.get("title", "")):
                     # the same title as another channel's hit: skip it rather than copy it
@@ -347,6 +350,12 @@ def daily_short(st, today, a, slot=None):
     smp4, stotal = build_video(short_s, "short", True, a.fake_voice, rate=os.environ.get("TTS_RATE_SHORT", "+10%"),
                                facts=facts)
     print(f"Short: {stotal:.1f} с")
+    # everything needed to publish this exact video later (workflow "Publish the preview")
+    with open(os.path.join(OUT, "meta.json"), "w", encoding="utf-8") as f:
+        json.dump({"title": short_s["title"], "description": description(short_s, sources_block(urls, facts)),
+                   "tags": short_s.get("tags", []), "topic": topic.get("topic") or short_s["title"],
+                   "format": topic.get("short_format"), "seconds": round(stotal, 1),
+                   "file": os.path.basename(smp4)}, f, ensure_ascii=False, indent=1)
     if a.dry_run:
         return
     from upload import upload

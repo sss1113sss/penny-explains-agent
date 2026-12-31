@@ -1,0 +1,48 @@
+name: Publish the preview (опубликовать проверенный ролик)
+
+# После ручного выпуска с галочками short + dry_run + preview ролик лежит в ветке preview/latest.
+# Посмотрели, понравился — Run workflow здесь: тот же самый ролик выйдет на канал сразу (public).
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Напишите yes, чтобы опубликовать ролик из preview/latest"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: inputs.confirm == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: preview/latest
+          path: preview
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install google-api-python-client google-auth
+      - name: Upload
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          PYTHONUNBUFFERED: "1"
+        run: python agent/publish_preview.py preview
+      - name: Save progress
+        run: |
+          git config user.name "penny-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add state.json
+          git diff --cached --quiet || (git commit -m "Published the preview Short" && git pull --rebase -q origin main && git push)

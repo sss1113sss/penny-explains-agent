@@ -34,6 +34,10 @@ on:
         description: "Optional: force the Short format (trick, why, fortune, scheme)"
         type: string
         default: ""
+      topic:
+        description: "Ручной выпуск: тема Short (с галочкой short). Пусто = агент выбирает сам"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -87,6 +91,7 @@ jobs:
           VIDEO_FORMAT: ${{ vars.VIDEO_FORMAT || 'v2' }}
           SHORT_WORDS: ${{ vars.SHORT_WORDS || '135' }}
           SHORT_FORMAT: ${{ inputs.short_format }}
+          SHORT_TOPIC: ${{ inputs.topic }}
           CELEBRITY_TEST_SHORTS: ${{ vars.CELEBRITY_TEST_SHORTS || '20' }}
           LONG_EVERY_DAYS: ${{ vars.LONG_EVERY_DAYS || '7' }}
           LONG_MINUTES: ${{ vars.LONG_MINUTES || '10' }}
@@ -118,7 +123,7 @@ jobs:
       - name: Save the test video to preview/latest
         if: always() && inputs.dry_run && inputs.preview
         run: |
-          mkdir -p /tmp/pv && cp out/*.mp4 out/script.json out/*_anim.json /tmp/pv/ 2>/dev/null || true
+          mkdir -p /tmp/pv && cp out/*.mp4 out/script.json out/meta.json out/*_anim.json /tmp/pv/ 2>/dev/null || true
           git config user.name "penny-bot"
           git config user.email "bot@users.noreply.github.com"
           git checkout -q --orphan preview/latest

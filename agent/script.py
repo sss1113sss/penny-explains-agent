@@ -282,9 +282,11 @@ def competition(query, days=120):
         return None
 
 
-def pick_topic(history, category=None, short_format=None):
+def pick_topic(history, category=None, short_format=None, forced=None):
     """Asks Gemini for a topic. With YT_API_KEY set, rejects stories that 3+ channels covered in the last 4 months.
-    short_format: a key of SHORT_FORMATS -> a Short story topic in that format (v2)."""
+    short_format: a key of SHORT_FORMATS -> a Short story topic in that format (v2).
+    forced: the owner's own topic from a manual run (workflow input "topic"): the story must be about it,
+    and the check against other channels is skipped."""
     cat = category or random.choice(CATEGORIES)
     fmt = SHORT_FORMATS.get(short_format) if short_format else None
     crowded, best = [], None
@@ -292,6 +294,9 @@ def pick_topic(history, category=None, short_format=None):
         hist = "; ".join(history[-60:]) or "none"
         if fmt:
             seeds = f"Good real examples you may use if not covered yet: {fmt['seeds']}." if fmt.get("seeds") else ""
+            if forced:
+                seeds = (f"THE OWNER CHOSE THE SUBJECT OF THIS SHORT: {forced}\n"
+                         "The story must be about exactly this subject (keep the title style above).")
             prompt = SHORT_TOPIC_PROMPT.format(category=fmt["category"], title_style=fmt["title"], seeds=seeds,
                                                history=hist, crowded="; ".join(crowded) or "none")
         else:
@@ -302,6 +307,8 @@ def pick_topic(history, category=None, short_format=None):
         if isinstance(t, list):
             t = t[0]
         print("Тема:", t)
+        if forced:
+            return t
         rivals = competition(t.get("search") or t.get("topic"))
         if rivals is None:
             return t
