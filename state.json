@@ -38,7 +38,8 @@
   "The Myth That Coca-Cola Invented the Red Santa Claus",
   "The Times Square Ball Drop Origin",
   "Why Movie Popcorn Costs $9",
-  "Why Do Banks Need Bailouts If They Have All Our Money?"
+  "Why Do Banks Need Bailouts If They Have All Our Money?",
+  "Evander Holyfield losing his $250 million boxing fortune on a 109-room mansion and bad investments"
  ],
  "videos": [
   {
@@ -318,15 +319,22 @@
    "title": "Why Banks Need Bailouts",
    "date": "2026-12-31",
    "type": "short"
+  },
+  {
+   "id": "6mXKvgfbzE8",
+   "title": "How Evander Holyfield Blew $250 Million",
+   "date": "2026-12-31",
+   "type": "short",
+   "format": "fortune"
   }
  ],
  "last_long": "2026-12-31",
  "count": 5,
  "last_run_at": "2026-12-16T06:34:52.878678+00:00",
  "last_short": "2026-12-31",
- "last_short_slot": "2027-01-01T22:00:00Z",
+ "last_short_slot": "2027-01-02T00:00:00Z",
  "last_long_slot": "2027-01-01T19:00:00Z",
- "short_count": 32,
- "last_daily_short_slot": "2027-01-01T17:00:00Z",
+ "short_count": 33,
+ "last_daily_short_slot": "2027-01-02T00:00:00Z",
  "celebrity_test_start": 25
 }
