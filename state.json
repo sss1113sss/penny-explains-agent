@@ -35,7 +35,8 @@
   "De Beers diamond marketing campaign",
   "The US Mint $1 coin direct-ship credit card loophole",
   "Kim Basinger buying Braselton, Georgia",
-  "The Myth That Coca-Cola Invented the Red Santa Claus"
+  "The Myth That Coca-Cola Invented the Red Santa Claus",
+  "The Times Square Ball Drop Origin"
  ],
  "videos": [
   {
@@ -287,6 +288,14 @@
    "type": "short",
    "format": "why",
    "manual": true
+  },
+  {
+   "id": "Lcb-7gVTaAc",
+   "title": "The Newspaper Stunt That Created The Ball Drop",
+   "date": "2026-12-31",
+   "type": "short",
+   "format": "trick",
+   "manual": true
   }
  ],
  "last_long": "2026-12-24",
@@ -295,7 +304,7 @@
  "last_short": "2026-12-30",
  "last_short_slot": "2027-01-01T00:00:00Z",
  "last_long_slot": "2026-12-25T19:00:00Z",
- "short_count": 30,
+ "short_count": 31,
  "last_daily_short_slot": "2027-01-01T00:00:00Z",
  "celebrity_test_start": 25
 }
