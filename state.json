@@ -34,7 +34,8 @@
   "The Hatfields and McCoys feud actually started over a stolen 6-pig livestock dispute in 1878 that escalated into a multi-state legal and violent vendetta, rooted in a property line controversy where Floyd Hatfield was accused of stealing a razorback hog from Randolph McCoy, leading to a court case overseen by a local preacher where the key witness was murdered.",
   "De Beers diamond marketing campaign",
   "The US Mint $1 coin direct-ship credit card loophole",
-  "Kim Basinger buying Braselton, Georgia"
+  "Kim Basinger buying Braselton, Georgia",
+  "The Myth That Coca-Cola Invented the Red Santa Claus"
  ],
  "videos": [
   {
@@ -278,6 +279,14 @@
    "date": "2026-12-30",
    "type": "short",
    "format": "fortune"
+  },
+  {
+   "id": "yLZ_rwxvitA",
+   "title": "Why Santa Wears Red",
+   "date": "2026-12-31",
+   "type": "short",
+   "format": "why",
+   "manual": true
   }
  ],
  "last_long": "2026-12-24",
@@ -286,7 +295,7 @@
  "last_short": "2026-12-30",
  "last_short_slot": "2027-01-01T00:00:00Z",
  "last_long_slot": "2026-12-25T19:00:00Z",
- "short_count": 29,
+ "short_count": 30,
  "last_daily_short_slot": "2027-01-01T00:00:00Z",
  "celebrity_test_start": 25
 }
