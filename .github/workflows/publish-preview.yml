@@ -2,14 +2,20 @@ name: Publish the preview (опубликовать проверенный ро�
 
 # После ручного выпуска с галочками short + dry_run + preview ролик лежит в ветке preview/latest.
 # Посмотрели, понравился — Run workflow здесь: тот же самый ролик выйдет на канал сразу (public).
+# Ролик, сделанный на компьютере (например, 3D), кладут в свою ветку publish/<имя>: short.mp4 и meta.json
+# в корне. Имя ветки укажите в поле branch, тогда preview/latest не затрагивается.
 
 on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: "Напишите yes, чтобы опубликовать ролик из preview/latest"
+        description: "Напишите yes, чтобы опубликовать ролик"
         type: string
         default: ""
+      branch:
+        description: "Ветка с short.mp4 и meta.json"
+        type: string
+        default: "preview/latest"
 
 permissions:
   contents: write
@@ -27,7 +33,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          ref: preview/latest
+          ref: ${{ inputs.branch || 'preview/latest' }}
           path: preview
       - uses: actions/setup-python@v5
         with:
