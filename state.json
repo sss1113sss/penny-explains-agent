@@ -42,7 +42,8 @@
   "Evander Holyfield losing his $250 million boxing fortune on a 109-room mansion and bad investments",
   "Griddy, the Texas power company that told its own customers to leave (February 2021 winter storm, $9,000 electricity)",
   "Dorothy Hamill, the Olympic champion who bought the bankrupt Ice Capades (1993), sold it in 1995 and filed for bankruptcy in 1996",
-  "Frederic Tudor harvesting and shipping New England pond ice to warm climates"
+  "Frederic Tudor harvesting and shipping New England pond ice to warm climates",
+  "Sergei Fedorov losing his $43 million NHL fortune to a con artist"
  ],
  "videos": [
   {
@@ -352,15 +353,22 @@
    "date": "2027-01-01",
    "type": "short",
    "format": "trick"
+  },
+  {
+   "id": "HsuGMQ1ilO0",
+   "title": "How Sergei Fedorov Lost $43 Million",
+   "date": "2027-01-01",
+   "type": "short",
+   "format": "fortune"
   }
  ],
  "last_long": "2026-12-31",
  "count": 5,
  "last_run_at": "2026-12-16T06:34:52.878678+00:00",
  "last_short": "2027-01-01",
- "last_short_slot": "2027-01-02T17:00:00Z",
+ "last_short_slot": "2027-01-03T00:00:00Z",
  "last_long_slot": "2027-01-01T19:00:00Z",
- "short_count": 36,
- "last_daily_short_slot": "2027-01-02T17:00:00Z",
+ "short_count": 37,
+ "last_daily_short_slot": "2027-01-03T00:00:00Z",
  "celebrity_test_start": 25
 }
