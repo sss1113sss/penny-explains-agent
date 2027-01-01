@@ -282,6 +282,18 @@ def competition(query, days=120):
         return None
 
 
+# Winter season (January 2027, see season.json): every new topic is a winter story.
+WINTER_NOTE = """
+
+WINTER SEASON: this month every video is about WINTER. The story itself must be about snow, ice, cold,
+a blizzard, winter holidays, winter sports or a winter product, and that must be the heart of the story, not a
+detail. Still a true money story with its own English Wikipedia article. Examples of the KIND of story (check the
+list of covered topics): Frederic Tudor, the "Ice King" who sold New England ice to the tropics; the Salt Lake City
+2002 Winter Olympics bid scandal; the cost of the Sochi 2014 Winter Olympics; Griddy and the huge power bills of the
+February 2021 Texas winter storm; UGG boots and the fight over the name; the Great Blizzard of 1888; Denver giving
+back the 1976 Winter Olympics. No New Year, Christmas or Santa topics (already done)."""
+
+
 def pick_topic(history, category=None, short_format=None, forced=None):
     """Asks Gemini for a topic. With YT_API_KEY set, rejects stories that 3+ channels covered in the last 4 months.
     short_format: a key of SHORT_FORMATS -> a Short story topic in that format (v2).
@@ -303,6 +315,9 @@ def pick_topic(history, category=None, short_format=None, forced=None):
             winners = LONG_WINNERS if cat in LONG_CATEGORIES else WINNERS
             prompt = TOPIC_PROMPT.format(winners=winners, category=cat, history=hist,
                                          crowded="; ".join(crowded) or "none")
+        import winter_fx
+        if winter_fx.active() and not forced:
+            prompt += WINTER_NOTE
         t, _ = _gen(prompt, as_json=True, temperature=1.0)
         if isinstance(t, list):
             t = t[0]

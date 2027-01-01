@@ -186,6 +186,12 @@ def build_video(script, name, vertical, fake_voice, rate, facts=None):
     mp4 = os.path.join(OUT, name + ".mp4")
     t0 = time.time()
     render.render_video(scenes, wav, mp4, vertical=vertical)
+    import winter_fx
+    if winter_fx.active():        # январь 2027: снег, морозная рамка, холодные цвета (season.json)
+        if vertical:
+            winter_fx.apply_in_place(mp4)
+        else:                     # длинное видео: без снега, чтобы сборка не шла на 15 минут дольше
+            winter_fx.apply_in_place(mp4, snow=False, preset="veryfast")
     print(f"Видео готово: {mp4} ({time.time() - t0:.0f} с)")
     return mp4, total
 
