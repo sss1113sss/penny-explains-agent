@@ -41,7 +41,8 @@
   "Why Do Banks Need Bailouts If They Have All Our Money?",
   "Evander Holyfield losing his $250 million boxing fortune on a 109-room mansion and bad investments",
   "Griddy, the Texas power company that told its own customers to leave (February 2021 winter storm, $9,000 electricity)",
-  "Dorothy Hamill, the Olympic champion who bought the bankrupt Ice Capades (1993), sold it in 1995 and filed for bankruptcy in 1996"
+  "Dorothy Hamill, the Olympic champion who bought the bankrupt Ice Capades (1993), sold it in 1995 and filed for bankruptcy in 1996",
+  "Frederic Tudor harvesting and shipping New England pond ice to warm climates"
  ],
  "videos": [
   {
@@ -344,15 +345,22 @@
    "type": "short",
    "format": "why",
    "manual": true
+  },
+  {
+   "id": "dkA_YFgW9I4",
+   "title": "The Ice King Who Sold Winter To The Tropics",
+   "date": "2027-01-01",
+   "type": "short",
+   "format": "trick"
   }
  ],
  "last_long": "2026-12-31",
  "count": 5,
  "last_run_at": "2026-12-16T06:34:52.878678+00:00",
- "last_short": "2026-12-31",
- "last_short_slot": "2027-01-02T00:00:00Z",
+ "last_short": "2027-01-01",
+ "last_short_slot": "2027-01-02T17:00:00Z",
  "last_long_slot": "2027-01-01T19:00:00Z",
- "short_count": 35,
- "last_daily_short_slot": "2027-01-02T00:00:00Z",
+ "short_count": 36,
+ "last_daily_short_slot": "2027-01-02T17:00:00Z",
  "celebrity_test_start": 25
 }
