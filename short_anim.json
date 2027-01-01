@@ -1,0 +1,442 @@
+[
+ {
+  "i": 0,
+  "anim": [
+   {
+    "kind": "burst",
+    "x": 32.0,
+    "y": 28.0,
+    "at": 0.0,
+    "cue": "",
+    "out": 1.0,
+    "enter": "pop",
+    "loop": "none",
+    "color": [
+     1.0,
+     0.82,
+     0.25
+    ],
+    "size": 42.0
+   },
+   {
+    "kind": "person",
+    "x": 32.0,
+    "y": 32.0,
+    "at": 0,
+    "cue": "",
+    "out": 1.0,
+    "enter": "pop",
+    "loop": "none",
+    "color": [
+     1.0,
+     0.55,
+     0.65
+    ],
+    "size": 36.0,
+    "emotion": "happy",
+    "pose": "cheer",
+    "hat": "crown"
+   },
+   {
+    "kind": "icon",
+    "x": 52.0,
+    "y": 20.0,
+    "at": 0.1,
+    "cue": "",
+    "out": 1.0,
+    "enter": "drop",
+    "loop": "pulse",
+    "color": [
+     0.98,
+     0.74,
+     0.18
+    ],
+    "size": 16.0,
+    "name": "trophy"
+   },
+   {
+    "kind": "person",
+    "x": 74.0,
+    "y": 34.0,
+    "at": 0.22,
+    "cue": "",
+    "out": 1.0,
+    "enter": "slide_right",
+    "loop": "none",
+    "color": [
+     0.9,
+     0.28,
+     0.3
+    ],
+    "size": 34.0,
+    "emotion": "shocked",
+    "pose": "shock",
+    "hat": null
+   },
+   {
+    "kind": "text",
+    "x": 50.0,
+    "y": 48.0,
+    "at": 0.35,
+    "cue": "",
+    "out": 0.6,
+    "enter": "pop",
+    "loop": "none",
+    "color": [
+     0.13,
+     0.13,
+     0.15
+    ],
+    "size": 9.0,
+    "text": "BEAT JORDAN!",
+    "font": "bold",
+    "highlight": null
+   },
+   {
+    "kind": "line",
+    "x": 50,
+    "y": 50,
+    "at": 0.58,
+    "cue": "",
+    "out": 1.0,
+    "enter": "draw",
+    "loop": "none",
+    "color": [
+     0.9,
+     0.28,
+     0.3
+    ],
+    "size": 18,
+    "points": [
+     [
+      20.0,
+      58.0
+     ],
+     [
+      44.0,
+      56.0
+     ],
+     [
+      62.0,
+      62.0
+     ],
+     [
+      84.0,
+      82.0
+     ]
+    ],
+    "width": 4
+   },
+   {
+    "kind": "text",
+    "x": 50.0,
+    "y": 70.0,
+    "at": 0.72,
+    "cue": "",
+    "out": 1.0,
+    "enter": "pop",
+    "loop": "shake",
+    "color": [
+     0.9,
+     0.28,
+     0.3
+    ],
+    "size": 12.0,
+    "text": "$0 BROKE",
+    "font": "bold",
+    "highlight": [
+     1.0,
+     0.82,
+     0.25
+    ]
+   }
+  ]
+ },
+ {
+  "i": 2,
+  "anim": [
+   {
+    "kind": "shape",
+    "x": 50.0,
+    "y": 36.0,
+    "at": 0,
+    "cue": "",
+    "out": 1.0,
+    "enter": "fade",
+    "loop": "none",
+    "color": [
+     0.62,
+     0.8,
+     0.98
+    ],
+    "size": 18,
+    "shape": "circle",
+    "w": 68.0,
+    "h": 36.0,
+    "fill": true
+   },
+   {
+    "kind": "text",
+    "x": 50.0,
+    "y": 16.0,
+    "at": 0.15,
+    "cue": "",
+    "out": 1.0,
+    "enter": "drop",
+    "loop": "none",
+    "color": [
+     0.13,
+     0.13,
+     0.15
+    ],
+    "size": 9.0,
+    "text": "ICE CAPADES STAR",
+    "font": "bold",
+    "highlight": null
+   },
+   {
+    "kind": "person",
+    "x": 48.0,
+    "y": 38.0,
+    "at": 0.2,
+    "cue": "",
+    "out": 1.0,
+    "enter": "slide_up",
+    "loop": "float",
+    "color": [
+     1.0,
+     0.55,
+     0.65
+    ],
+    "size": 38.0,
+    "emotion": "happy",
+    "pose": "cheer",
+    "hat": "crown"
+   },
+   {
+    "kind": "icon",
+    "x": 18.0,
+    "y": 38.0,
+    "at": 0.35,
+    "cue": "",
+    "out": 1.0,
+    "enter": "pop",
+    "loop": "wobble",
+    "color": [
+     0.25,
+     0.48,
+     0.98
+    ],
+    "size": 14.0,
+    "name": "calendar"
+   },
+   {
+    "kind": "stack",
+    "x": 80.0,
+    "y": 64.0,
+    "at": 0.48,
+    "cue": "",
+    "out": 1.0,
+    "enter": "drop",
+    "loop": "none",
+    "color": [
+     0.13,
+     0.13,
+     0.15
+    ],
+    "size": 13.0,
+    "name": "money_bag",
+    "count": 5
+   },
+   {
+    "kind": "rain",
+    "x": 50,
+    "y": 50,
+    "at": 0.62,
+    "cue": "",
+    "out": 1.0,
+    "enter": "drop",
+    "loop": "none",
+    "color": [
+     0.13,
+     0.13,
+     0.15
+    ],
+    "size": 18,
+    "name": "coin",
+    "count": 12
+   },
+   {
+    "kind": "text",
+    "x": 50.0,
+    "y": 74.0,
+    "at": 0.75,
+    "cue": "",
+    "out": 1.0,
+    "enter": "pop",
+    "loop": "pulse",
+    "color": [
+     0.36,
+     0.72,
+     0.36
+    ],
+    "size": 10.0,
+    "text": "$$ MILLIONS $$",
+    "font": "bold",
+    "highlight": [
+     1.0,
+     0.82,
+     0.25
+    ]
+   }
+  ]
+ },
+ {
+  "i": 8,
+  "anim": [
+   {
+    "kind": "text",
+    "x": 50.0,
+    "y": 16.0,
+    "at": 0.1,
+    "cue": "",
+    "out": 1.0,
+    "enter": "slide_down",
+    "loop": "none",
+    "color": [
+     0.13,
+     0.13,
+     0.15
+    ],
+    "size": 8.0,
+    "text": "DUMPED FOR DISNEY",
+    "font": "bold",
+    "highlight": [
+     0.9,
+     0.28,
+     0.3
+    ]
+   },
+   {
+    "kind": "person",
+    "x": 26.0,
+    "y": 42.0,
+    "at": 0.15,
+    "cue": "",
+    "out": 1.0,
+    "enter": "pop",
+    "loop": "none",
+    "color": [
+     0.55,
+     0.38,
+     0.85
+    ],
+    "size": 38.0,
+    "emotion": "angry",
+    "pose": "point",
+    "hat": "top_hat"
+   },
+   {
+    "kind": "person",
+    "x": 56.0,
+    "y": 44.0,
+    "at": 0.25,
+    "cue": "",
+    "out": 1.0,
+    "enter": "pop",
+    "loop": "none",
+    "color": [
+     1.0,
+     0.55,
+     0.65
+    ],
+    "to": [
+     84.0,
+     72.0
+    ],
+    "move_at": [
+     0.5,
+     0.75
+    ],
+    "size": 32.0,
+    "emotion": "shocked",
+    "pose": "shock",
+    "hat": null
+   },
+   {
+    "kind": "arrow",
+    "x": 50,
+    "y": 50,
+    "at": 0.38,
+    "cue": "",
+    "out": 1.0,
+    "enter": "draw",
+    "loop": "none",
+    "color": [
+     0.9,
+     0.28,
+     0.3
+    ],
+    "size": 18,
+    "from": [
+     38.0,
+     46.0
+    ],
+    "to_point": [
+     68.0,
+     52.0
+    ],
+    "curve": 0.3
+   },
+   {
+    "kind": "cross",
+    "x": 56.0,
+    "y": 40.0,
+    "at": 0.45,
+    "cue": "",
+    "out": 1.0,
+    "enter": "draw",
+    "loop": "none",
+    "color": [
+     0.9,
+     0.28,
+     0.3
+    ],
+    "size": 22.0
+   },
+   {
+    "kind": "burst",
+    "x": 76.0,
+    "y": 34.0,
+    "at": 0.68,
+    "cue": "",
+    "out": 1.0,
+    "enter": "pop",
+    "loop": "none",
+    "color": [
+     1.0,
+     0.82,
+     0.25
+    ],
+    "size": 34.0
+   },
+   {
+    "kind": "icon",
+    "x": 76.0,
+    "y": 32.0,
+    "at": 0.72,
+    "cue": "",
+    "out": 1.0,
+    "enter": "drop",
+    "loop": "pulse",
+    "color": [
+     0.98,
+     0.74,
+     0.18
+    ],
+    "size": 16.0,
+    "name": "crown"
+   }
+  ]
+ }
+]
