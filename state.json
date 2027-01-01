@@ -39,7 +39,8 @@
   "The Times Square Ball Drop Origin",
   "Why Movie Popcorn Costs $9",
   "Why Do Banks Need Bailouts If They Have All Our Money?",
-  "Evander Holyfield losing his $250 million boxing fortune on a 109-room mansion and bad investments"
+  "Evander Holyfield losing his $250 million boxing fortune on a 109-room mansion and bad investments",
+  "Griddy, the Texas power company that told its own customers to leave (February 2021 winter storm, $9,000 electricity)"
  ],
  "videos": [
   {
@@ -326,6 +327,14 @@
    "date": "2026-12-31",
    "type": "short",
    "format": "fortune"
+  },
+  {
+   "id": "uhv9P-fGPCg",
+   "title": "The Power Company That Told Its Customers To Leave",
+   "date": "2027-01-01",
+   "type": "short",
+   "format": "why",
+   "manual": true
   }
  ],
  "last_long": "2026-12-31",
@@ -334,7 +343,7 @@
  "last_short": "2026-12-31",
  "last_short_slot": "2027-01-02T00:00:00Z",
  "last_long_slot": "2027-01-01T19:00:00Z",
- "short_count": 33,
+ "short_count": 34,
  "last_daily_short_slot": "2027-01-02T00:00:00Z",
  "celebrity_test_start": 25
 }
