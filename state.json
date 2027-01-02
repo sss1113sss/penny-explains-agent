@@ -44,7 +44,8 @@
   "Dorothy Hamill, the Olympic champion who bought the bankrupt Ice Capades (1993), sold it in 1995 and filed for bankruptcy in 1996",
   "Frederic Tudor harvesting and shipping New England pond ice to warm climates",
   "Sergei Fedorov losing his $43 million NHL fortune to a con artist",
-  "The Great Canadian Maple Syrup Heist: about C$18 million of syrup stolen from Quebec's strategic reserve (2011-2012)"
+  "The Great Canadian Maple Syrup Heist: about C$18 million of syrup stolen from Quebec's strategic reserve (2011-2012)",
+  "The Great Blizzard of 1888"
  ],
  "videos": [
   {
@@ -369,15 +370,22 @@
    "type": "short",
    "format": "why",
    "manual": true
+  },
+  {
+   "id": "tqqGtFuuOuU",
+   "title": "Why A Sudden Blizzard Shut Down New York",
+   "date": "2027-01-02",
+   "type": "short",
+   "format": "why"
   }
  ],
  "last_long": "2026-12-31",
  "count": 5,
  "last_run_at": "2026-12-16T06:34:52.878678+00:00",
- "last_short": "2027-01-01",
- "last_short_slot": "2027-01-03T00:00:00Z",
+ "last_short": "2027-01-02",
+ "last_short_slot": "2027-01-03T17:00:00Z",
  "last_long_slot": "2027-01-01T19:00:00Z",
- "short_count": 38,
- "last_daily_short_slot": "2027-01-03T00:00:00Z",
+ "short_count": 39,
+ "last_daily_short_slot": "2027-01-03T17:00:00Z",
  "celebrity_test_start": 25
 }
